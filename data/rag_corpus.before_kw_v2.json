@@ -1,0 +1,920 @@
+[
+  {
+    "id": "py-index-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "IndexError",
+    "title": "按固定下标访问序列，但序列长度不够",
+    "error_patterns": [
+      "IndexError: list index out of range",
+      "IndexError: string index out of range"
+    ],
+    "causes": [
+      "默认序列至少有 N 个元素，实际传入的更短",
+      "循环边界写成 range(len(x) + 1) 或 i <= len(x)",
+      "用 len(x) 当作最后一个元素的下标"
+    ],
+    "troubleshoot": [
+      "看 traceback 最后一行指向哪一个下标表达式",
+      "在访问前打印 len(序列) 和下标值，对比两者"
+    ],
+    "fix_direction": [
+      "访问前检查长度，或修正循环边界",
+      "最后一个元素用 x[-1] 或 x[len(x) - 1]"
+    ],
+    "snippet": "if len(items) > 2:\n    value = items[2]",
+    "keywords": [
+      "[2]",
+      "range(len",
+      "<= len"
+    ]
+  },
+  {
+    "id": "py-unbound-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "UnboundLocalError",
+    "title": "函数里给外层同名变量赋值，导致它变成局部变量",
+    "error_patterns": [
+      "UnboundLocalError: cannot access local variable 'x' where it is not associated with a value",
+      "UnboundLocalError: local variable 'x' referenced before assignment"
+    ],
+    "causes": [
+      "函数体里任何位置出现了对 x 的赋值（包括 +=），x 在整个函数里都按局部变量处理",
+      "只在某个 if 分支里赋值，另一条路径直接读取"
+    ],
+    "troubleshoot": [
+      "在函数里找出所有对该名字的赋值语句，包括 +=",
+      "确认报错那一次运行走的是哪个分支"
+    ],
+    "fix_direction": [
+      "改成通过参数传入、返回新值",
+      "确实要修改模块级变量时才用 global 声明"
+    ],
+    "snippet": "def add(total, n):\n    return total + n",
+    "keywords": [
+      "+=",
+      "global",
+      "if"
+    ]
+  },
+  {
+    "id": "py-logic-mutdefault-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "MutableDefaultArg",
+    "title": "默认参数是列表或字典，多次调用共享同一个对象",
+    "error_patterns": [
+      "第二次调用的结果里带着上一次调用留下的元素",
+      "不传参数调用时，返回值越来越长"
+    ],
+    "causes": [
+      "默认值在 def 执行时只创建一次，之后所有调用共用这个对象",
+      "函数内部对默认参数做了 append / update 等原地修改"
+    ],
+    "troubleshoot": [
+      "连续调用两次，每次都打印 id(默认参数)，看是不是同一个对象",
+      "查看 函数名.__defaults__ 在两次调用之间有没有变化"
+    ],
+    "fix_direction": [
+      "默认值改成 None，在函数内部新建对象"
+    ],
+    "snippet": "def f(x=None):\n    x = [] if x is None else x",
+    "keywords": [
+      "=[]",
+      "={}"
+    ]
+  },
+  {
+    "id": "py-logic-latebind-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "LateBindingClosure",
+    "title": "循环里创建的 lambda 或内部函数，调用时都拿到循环变量的最后一个值",
+    "error_patterns": [
+      "每个函数调用的结果都一样",
+      "结果全部等于最后一次循环的值"
+    ],
+    "causes": [
+      "闭包保存的是变量本身，而不是创建时的值；调用时才去读取，这时循环已经结束"
+    ],
+    "troubleshoot": [
+      "在调用每个函数前后打印循环变量的当前值",
+      "对比函数创建时和调用时，循环变量分别是多少"
+    ],
+    "fix_direction": [
+      "用默认参数在创建时固定当前值，或者用 functools.partial"
+    ],
+    "snippet": "funcs.append(lambda i=i: i * 2)",
+    "keywords": [
+      "lambda",
+      "闭包"
+    ]
+  },
+  {
+    "id": "py-logic-float-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "FloatCompare",
+    "title": "用 == 比较浮点数运算结果",
+    "error_patterns": [
+      "条件判断明明应该成立却返回 False",
+      "两个打印出来看着相等的小数，用 == 比较结果是 False"
+    ],
+    "causes": [
+      "二进制浮点数无法精确表示大多数十进制小数，运算会产生微小误差"
+    ],
+    "troubleshoot": [
+      "用 repr() 打印参与比较的两个值，看小数点后的尾数"
+    ],
+    "fix_direction": [
+      "改用 math.isclose 并设定容差",
+      "涉及金额时用 decimal.Decimal 或以分为单位的整数"
+    ],
+    "snippet": "math.isclose(a, b, rel_tol=1e-9)",
+    "keywords": [
+      "==",
+      "float",
+      "小数",
+      "round"
+    ]
+  },
+  {
+    "id": "py-key-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "KeyError",
+    "title": "多层字典里某一层缺少某个键，报错出现在取值的函数深处",
+    "error_patterns": [
+      "KeyError: 'xxx'",
+      "Traceback 的最后几行停在一个读取 d['a']['b'] 的辅助函数里"
+    ],
+    "causes": [
+      "默认每条记录的字段都齐全，实际有的记录缺字段",
+      "数据来自 JSON / 接口，可选字段在部分记录里根本不存在",
+      "报错的函数没问题，问题在传进来的那条数据"
+    ],
+    "troubleshoot": [
+      "看 KeyError 后面引号里的键名，确认是哪一层缺的",
+      "在出错的函数入口打印这条记录的 keys()，和其他正常的记录对比"
+    ],
+    "fix_direction": [
+      "读可选字段用 dict.get(键, 默认值)，或者先用 in 判断",
+      "在数据入口统一补齐缺省字段"
+    ],
+    "snippet": "value = record.get(\"field\", default_value)",
+    "keywords": [
+      "['",
+      "][",
+      ".get(",
+      "嵌套字典",
+      "调用链"
+    ]
+  },
+  {
+    "id": "py-key-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "KeyError",
+    "title": "字典键的类型或写法和查找时不一致",
+    "error_patterns": [
+      "KeyError: 1",
+      "KeyError: 'Name'"
+    ],
+    "causes": [
+      "键是字符串 '1'，查找时用了整数 1（JSON 反序列化后键都会变成字符串）",
+      "大小写、前后空格或拼写不一致"
+    ],
+    "troubleshoot": [
+      "打印 list(d.keys()) 并用 repr() 看清每个键的类型和引号",
+      "打印查找用的键的 type()"
+    ],
+    "fix_direction": [
+      "统一键的类型，例如查找前 str(key)",
+      "读入数据时对键做 strip() / lower() 规范化"
+    ],
+    "snippet": "lookup = {str(k): v for k, v in raw.items()}",
+    "keywords": [
+      "json.loads",
+      "str(",
+      "keys()",
+      "int("
+    ]
+  },
+  {
+    "id": "py-recursion-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "RecursionError",
+    "title": "递归缺少终止条件，或参数没有朝终止条件收缩",
+    "error_patterns": [
+      "RecursionError: maximum recursion depth exceeded",
+      "RecursionError: maximum recursion depth exceeded in comparison"
+    ],
+    "causes": [
+      "没有写基础情况，或基础情况的判断永远不成立",
+      "递归调用时传入的参数和本次一样，问题规模没有变小"
+    ],
+    "troubleshoot": [
+      "traceback 里反复出现的那一行就是递归调用处，看它传了什么参数",
+      "在函数开头打印参数，看几层之后是否停止变化"
+    ],
+    "fix_direction": [
+      "先写清楚基础情况，再确认每次递归的参数都更接近它"
+    ],
+    "snippet": "if n <= 0:\n    return base_value",
+    "keywords": [
+      "def",
+      "return",
+      "递归",
+      "n - 1"
+    ]
+  },
+  {
+    "id": "py-recursion-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "RecursionError",
+    "title": "递归展开可迭代对象时，把字符串也当作容器继续拆",
+    "error_patterns": [
+      "RecursionError: maximum recursion depth exceeded while calling a Python object",
+      "RecursionError: maximum recursion depth exceeded in __instancecheck__"
+    ],
+    "causes": [
+      "长度为 1 的字符串遍历后得到的还是它自己，递归永远拆不完",
+      "isinstance 判断里把 str 和 list / tuple 归成了一类，或者用 hasattr(x, '__iter__') 判断是不是容器"
+    ],
+    "troubleshoot": [
+      "在递归入口打印 repr(参数)，看最后反复出现的是什么值",
+      "检查“是否继续递归”的判断条件包含了哪些类型"
+    ],
+    "fix_direction": [
+      "把字符串当作不可再拆的元素单独处理，再判断其他容器"
+    ],
+    "snippet": "if isinstance(x, str):\n    return [x]",
+    "keywords": [
+      "isinstance",
+      "str",
+      "extend",
+      "递归",
+      "__iter__"
+    ]
+  },
+  {
+    "id": "py-recursion-003",
+    "language": "python",
+    "category": "exception",
+    "error_type": "RecursionError",
+    "title": "property 或 __setattr__ 里给同名属性赋值，自己调用自己",
+    "error_patterns": [
+      "RecursionError: maximum recursion depth exceeded",
+      "traceback 里同一个 setter 或 __setattr__ 反复出现"
+    ],
+    "causes": [
+      "setter 里写 self.名字 = 值，又触发了这个 setter",
+      "__getattr__ 里访问了一个不存在的属性，再次进入 __getattr__"
+    ],
+    "troubleshoot": [
+      "看 traceback 里反复出现的是哪个特殊方法或 property"
+    ],
+    "fix_direction": [
+      "真实数据存到带下划线的属性里，例如 self._名字"
+    ],
+    "snippet": "self._width = value",
+    "keywords": [
+      "@property",
+      ".setter",
+      "__setattr__",
+      "__getattr__"
+    ]
+  },
+  {
+    "id": "py-unbound-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "UnboundLocalError",
+    "title": "内部函数修改外层函数的变量，没有声明 nonlocal",
+    "error_patterns": [
+      "UnboundLocalError: cannot access local variable 'n' where it is not associated with a value"
+    ],
+    "causes": [
+      "嵌套函数里对外层变量做了 += 或重新赋值，Python 把它当成内部函数自己的局部变量"
+    ],
+    "troubleshoot": [
+      "找到报错名字所在的内部函数，看里面有没有对它赋值"
+    ],
+    "fix_direction": [
+      "在内部函数里用 nonlocal 声明，或改成返回新值"
+    ],
+    "snippet": "def step():\n    nonlocal counter",
+    "keywords": [
+      "nonlocal",
+      "def",
+      "闭包",
+      "+="
+    ]
+  },
+  {
+    "id": "py-zerodiv-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ZeroDivisionError",
+    "title": "求平均或比例时，分母来自一个空集合的长度",
+    "error_patterns": [
+      "ZeroDivisionError: division by zero",
+      "ZeroDivisionError: float division by zero"
+    ],
+    "causes": [
+      "过滤之后没有剩下任何元素，len() 为 0",
+      "上游返回了空列表，调用方没有检查"
+    ],
+    "troubleshoot": [
+      "在除法前打印分母，以及分母是从哪个集合算出来的",
+      "往上找这个集合在哪里被过滤或清空"
+    ],
+    "fix_direction": [
+      "除法前检查分母，为空时返回约定的默认值或给出提示"
+    ],
+    "snippet": "if not values:\n    return None",
+    "keywords": [
+      "/ len(",
+      "/ count",
+      "平均",
+      "sum("
+    ]
+  },
+  {
+    "id": "py-zerodiv-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ZeroDivisionError",
+    "title": "分母是遍历迭代器计数得到的，而这个迭代器前面已经被消费过",
+    "error_patterns": [
+      "ZeroDivisionError: division by zero",
+      "数据明明不为空，计数却是 0"
+    ],
+    "causes": [
+      "生成器、map、filter、zip、文件对象只能遍历一次，第二次遍历什么都得不到",
+      "先 sum() 再计数，计数时迭代器已经耗尽"
+    ],
+    "troubleshoot": [
+      "打印传入对象的 type()，看它是不是 generator / map 这类一次性迭代器",
+      "在两次遍历之间各打印一次 list(副本) 的长度"
+    ],
+    "fix_direction": [
+      "需要多次遍历时，先用 list() 转成列表",
+      "或者在一次遍历里同时累计总和与个数"
+    ],
+    "snippet": "items = list(iterable)",
+    "keywords": [
+      "生成器",
+      "(... for ... in ...)",
+      "map(",
+      "filter(",
+      "sum(",
+      "/"
+    ]
+  },
+  {
+    "id": "py-logic-genexhaust-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "GeneratorExhausted",
+    "title": "第二次遍历同一个生成器或迭代器时什么都没有",
+    "error_patterns": [
+      "第二个循环一次都没有执行",
+      "第二次统计的结果是 0 或空列表"
+    ],
+    "causes": [
+      "迭代器遍历完就耗尽了，不会自动从头开始",
+      "函数返回的是生成器表达式而不是列表"
+    ],
+    "troubleshoot": [
+      "在第二次遍历前打印 type(对象)",
+      "把对象换成 list(对象) 再运行一次，对比输出"
+    ],
+    "fix_direction": [
+      "要多次使用就先转成列表，或每次重新调用生成函数"
+    ],
+    "snippet": "rows = list(make_rows())",
+    "keywords": [
+      "yield",
+      "(x for",
+      "map(",
+      "iter(",
+      "两次遍历"
+    ]
+  },
+  {
+    "id": "py-attr-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "AttributeError",
+    "title": "访问的属性名拼写和定义时不一致",
+    "error_patterns": [
+      "AttributeError: 'Xxx' object has no attribute 'yyy'",
+      "AttributeError: 'Xxx' object has no attribute 'yyy'. Did you mean: 'zzz'?"
+    ],
+    "causes": [
+      "__init__ 里定义的名字和方法里使用的名字差一两个字母",
+      "属性只在某个方法里才赋值，调用顺序不同时还没创建"
+    ],
+    "troubleshoot": [
+      "看报错提示的 Did you mean，对比 __init__ 里的 self.xxx",
+      "打印 vars(对象) 看实际有哪些属性"
+    ],
+    "fix_direction": [
+      "统一属性名；所有属性都在 __init__ 里初始化"
+    ],
+    "snippet": "print(vars(obj))",
+    "keywords": [
+      "self.",
+      "__init__",
+      "class",
+      "拼写"
+    ]
+  },
+  {
+    "id": "py-attr-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "AttributeError",
+    "title": "对 None 调用方法，因为上一步的函数没有返回值",
+    "error_patterns": [
+      "AttributeError: 'NoneType' object has no attribute 'xxx'"
+    ],
+    "causes": [
+      "list.sort()、list.append()、dict.update() 这类原地修改方法返回 None",
+      "自己写的函数某条分支忘了 return"
+    ],
+    "troubleshoot": [
+      "找出报错那个对象是哪一步得到的，打印它",
+      "检查那一步的函数在所有分支上是否都有 return"
+    ],
+    "fix_direction": [
+      "原地方法不要接返回值；需要新对象时用 sorted() 等返回新值的函数"
+    ],
+    "snippet": "result = sorted(values)",
+    "keywords": [
+      "= x.sort()",
+      "None",
+      "return",
+      "NoneType"
+    ]
+  },
+  {
+    "id": "py-value-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ValueError",
+    "title": "把空字符串或格式不对的文本转成数字",
+    "error_patterns": [
+      "ValueError: invalid literal for int() with base 10: ''",
+      "ValueError: could not convert string to float: 'N/A'"
+    ],
+    "causes": [
+      "读入的数据里有空字段、空白或占位符，代码本身没错",
+      "带小数点的文本直接用 int() 转"
+    ],
+    "troubleshoot": [
+      "用 repr() 打印出错时正在转换的那个值",
+      "统计数据里有多少条该字段为空"
+    ],
+    "fix_direction": [
+      "转换前先 strip() 并判断是否为空，决定跳过还是用默认值",
+      "明确数据清洗规则，再写转换代码"
+    ],
+    "snippet": "text = text.strip()\nnumber = int(text) if text else None",
+    "keywords": [
+      "int(",
+      "float(",
+      "split(",
+      "读入数据",
+      "strip"
+    ]
+  },
+  {
+    "id": "py-value-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ValueError",
+    "title": "解包时左右两边元素个数不一致",
+    "error_patterns": [
+      "ValueError: too many values to unpack (expected 2)",
+      "ValueError: not enough values to unpack (expected 3, got 2)"
+    ],
+    "causes": [
+      "每行切分后的段数和变量个数不同",
+      "遍历字典时忘了 .items()"
+    ],
+    "troubleshoot": [
+      "打印出错那一项的 len() 和内容"
+    ],
+    "fix_direction": [
+      "先检查长度，或用星号接收多余部分"
+    ],
+    "snippet": "first, *rest = parts",
+    "keywords": [
+      "a, b =",
+      "split(",
+      ".items()",
+      "解包"
+    ]
+  },
+  {
+    "id": "py-timeout-001",
+    "language": "python",
+    "category": "timeout",
+    "error_type": "Timeout",
+    "title": "while 循环里控制条件的变量没有更新",
+    "error_patterns": [
+      "程序运行超时，没有任何输出",
+      "进程被终止：超过时间限制"
+    ],
+    "causes": [
+      "循环体里忘了改变计数器或读取下一项",
+      "更新语句写在了某个 if 分支里，有的路径不会执行"
+    ],
+    "troubleshoot": [
+      "在循环体开头打印条件里用到的变量，看它是否在变化",
+      "只循环有限次（例如加个计数上限）观察变量走向"
+    ],
+    "fix_direction": [
+      "保证每条路径都让条件变量朝退出方向变化"
+    ],
+    "snippet": "while i < limit:\n    i += 1",
+    "keywords": [
+      "while",
+      "i += 1",
+      "continue",
+      "死循环"
+    ]
+  },
+  {
+    "id": "py-timeout-002",
+    "language": "python",
+    "category": "timeout",
+    "error_type": "Timeout",
+    "title": "缩小区间时边界赋值为中点本身，区间不再缩小",
+    "error_patterns": [
+      "程序运行超时",
+      "某些输入能正常返回，另一些输入卡住不结束"
+    ],
+    "causes": [
+      "写成 left = mid 或 right = mid，当两端相邻时 mid 不变，区间永远不缩小",
+      "循环条件和边界更新的开闭区间约定不一致"
+    ],
+    "troubleshoot": [
+      "打印每轮的左右边界和中点，看是否出现重复的一组值",
+      "专门用一个不存在于数据中的值做输入测试"
+    ],
+    "fix_direction": [
+      "边界更新改成 mid + 1 / mid - 1，并让它和循环条件的区间约定一致"
+    ],
+    "snippet": "left = mid + 1",
+    "keywords": [
+      "while",
+      "mid",
+      "// 2",
+      "left",
+      "right",
+      "<="
+    ]
+  },
+  {
+    "id": "py-timeout-003",
+    "language": "python",
+    "category": "timeout",
+    "error_type": "Timeout",
+    "title": "一边遍历列表一边往里追加，或 while True 缺少 break",
+    "error_patterns": [
+      "程序运行超时",
+      "内存不断增长直到被终止"
+    ],
+    "causes": [
+      "for 循环遍历的列表在循环体里被 append，永远遍历不完",
+      "while True 的退出条件写错或永远不成立"
+    ],
+    "troubleshoot": [
+      "在循环里打印 len(列表) 或循环次数",
+      "确认 break 所在的 if 条件能否成立"
+    ],
+    "fix_direction": [
+      "遍历副本或把新元素放进另一个列表",
+      "检查退出条件"
+    ],
+    "snippet": "for item in list(queue):",
+    "keywords": [
+      "while True",
+      "break",
+      "append",
+      "for"
+    ]
+  },
+  {
+    "id": "py-logic-modifyiter-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "ModifyWhileIterating",
+    "title": "for 循环遍历列表时删除元素，导致相邻元素被跳过",
+    "error_patterns": [
+      "应该删掉的元素还剩下一部分",
+      "连续两个满足条件的元素只删掉了第一个"
+    ],
+    "causes": [
+      "删除后后面的元素整体前移，迭代器的位置却照常加一，跳过了下一个元素"
+    ],
+    "troubleshoot": [
+      "在循环里同时打印当前元素和列表内容，看哪个元素从来没被检查过"
+    ],
+    "fix_direction": [
+      "用列表推导式生成新列表，或遍历副本 list(x)[:]"
+    ],
+    "snippet": "kept = [x for x in values if keep(x)]",
+    "keywords": [
+      ".remove(",
+      "pop("
+    ]
+  },
+  {
+    "id": "py-runtime-dictsize-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "RuntimeError",
+    "title": "遍历字典时增删键",
+    "error_patterns": [
+      "RuntimeError: dictionary changed size during iteration",
+      "RuntimeError: Set changed size during iteration"
+    ],
+    "causes": [
+      "for k in d 循环里执行了 del d[k] 或 d[new] = ..."
+    ],
+    "troubleshoot": [
+      "找到循环体里对正在遍历的字典或集合的修改"
+    ],
+    "fix_direction": [
+      "遍历 list(d) 的副本，或先收集要删的键，循环结束后再删"
+    ],
+    "snippet": "for key in list(table):",
+    "keywords": [
+      "for",
+      "del",
+      "dict",
+      "set"
+    ]
+  },
+  {
+    "id": "py-logic-sharedrow-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "SharedRowListMul",
+    "title": "用列表乘法创建二维列表，每一行都是同一个对象",
+    "error_patterns": [
+      "改一个格子，整列都跟着变",
+      "每一行打印出来都一模一样"
+    ],
+    "causes": [
+      "[[x] * n] * m 只是把同一个内层列表的引用复制了 m 份"
+    ],
+    "troubleshoot": [
+      "打印每一行的 id()，看是不是同一个值",
+      "用 row_a is row_b 判断"
+    ],
+    "fix_direction": [
+      "用列表推导式为每一行新建列表"
+    ],
+    "snippet": "table = [[None] * width for _ in range(height)]",
+    "keywords": [
+      "[[0] *",
+      "[[None] *",
+      "[[False] *",
+      "[[\"\"] *",
+      "[[",
+      "二维列表"
+    ]
+  },
+  {
+    "id": "py-logic-sharedrow-002",
+    "language": "python",
+    "category": "logic",
+    "error_type": "SharedRowListMul",
+    "title": "[[]] * n 或 dict.fromkeys(keys, []) 得到的容器共享同一个空列表",
+    "error_patterns": [
+      "往其中一个桶里 append，所有桶都出现了这个元素",
+      "每个分组的内容都相同"
+    ],
+    "causes": [
+      "乘法和 fromkeys 都不会复制可变的默认值，只复制引用"
+    ],
+    "troubleshoot": [
+      "打印各个桶的 id()，或者用 is 比较"
+    ],
+    "fix_direction": [
+      "改用推导式，或 collections.defaultdict(list)"
+    ],
+    "snippet": "buckets = {k: [] for k in keys}",
+    "keywords": [
+      "[[]] *",
+      "fromkeys",
+      "defaultdict"
+    ]
+  },
+  {
+    "id": "py-logic-shallowcopy-001",
+    "language": "python",
+    "category": "logic",
+    "error_type": "ShallowCopy",
+    "title": "用 copy() 或切片复制了嵌套结构，修改副本时原数据也变了",
+    "error_patterns": [
+      "修改副本后，原来的数据也跟着改了",
+      "备份的数据和当前数据一样"
+    ],
+    "causes": [
+      "浅复制只复制外层，内层的列表或字典仍然是同一个对象",
+      "b = a 只是起了一个新名字"
+    ],
+    "troubleshoot": [
+      "比较 a[0] is b[0]，看内层是不是同一个对象"
+    ],
+    "fix_direction": [
+      "嵌套结构用 copy.deepcopy()"
+    ],
+    "snippet": "snapshot = copy.deepcopy(state)",
+    "keywords": [
+      "copy()",
+      "[:]",
+      "deepcopy"
+    ]
+  },
+  {
+    "id": "py-logic-latebind-002",
+    "language": "python",
+    "category": "logic",
+    "error_type": "LateBindingClosure",
+    "title": "循环里定义的回调函数，执行时用的都是循环结束后的变量值",
+    "error_patterns": [
+      "注册的每个回调输出都一样",
+      "按钮或任务全部指向最后一个对象"
+    ],
+    "causes": [
+      "内部 def 和 lambda 一样，按名字在调用时查找外层变量"
+    ],
+    "troubleshoot": [
+      "在回调里打印它读到的变量值，和注册时的值对比"
+    ],
+    "fix_direction": [
+      "在创建时把当前值绑定成默认参数，或者用工厂函数包一层"
+    ],
+    "snippet": "def make(handler_id):\n    return lambda: run(handler_id)",
+    "keywords": [
+      "callback",
+      "lambda",
+      "闭包"
+    ]
+  },
+  {
+    "id": "py-logic-float-002",
+    "language": "python",
+    "category": "logic",
+    "error_type": "FloatCompare",
+    "title": "循环累加小数或对小数做 round()，结果和手算差一点",
+    "error_patterns": [
+      "累加多次后结果出现很长的尾数",
+      "round 后的结果比预期少了 0.01 一类的误差"
+    ],
+    "causes": [
+      "每次加法都会累积表示误差",
+      "round() 作用在本来就不精确的二进制值上，看起来像“舍入错了”"
+    ],
+    "troubleshoot": [
+      "用 repr() 或 f\"{x:.20f}\" 打印中间值",
+      "用 decimal.Decimal 重新算一遍对比"
+    ],
+    "fix_direction": [
+      "比较时用容差；金额用整数分或 Decimal 计算，最后再格式化"
+    ],
+    "snippet": "total = sum(Decimal(s) for s in amounts)",
+    "keywords": [
+      "+=",
+      "round(",
+      "sum(",
+      "Decimal",
+      "float"
+    ]
+  },
+  {
+    "id": "py-name-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "NameError",
+    "title": "使用了未定义或拼写错误的名字",
+    "error_patterns": [
+      "NameError: name 'xxx' is not defined",
+      "NameError: name 'xxx' is not defined. Did you mean: 'yyy'?"
+    ],
+    "causes": [
+      "变量名、函数名拼错",
+      "在定义之前就使用了，或者变量只在另一个函数里定义",
+      "忘了 import 模块"
+    ],
+    "troubleshoot": [
+      "看 Did you mean 提示",
+      "搜索这个名字在文件里第一次被赋值的位置"
+    ],
+    "fix_direction": [
+      "修正拼写，调整定义顺序或补上 import"
+    ],
+    "snippet": "import math",
+    "keywords": [
+      "import",
+      "def",
+      "拼写"
+    ]
+  },
+  {
+    "id": "py-import-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ModuleNotFoundError",
+    "title": "导入的模块没有安装，或不在当前解释器的路径里",
+    "error_patterns": [
+      "ModuleNotFoundError: No module named 'xxx'"
+    ],
+    "causes": [
+      "包安装在了另一个 Python / 虚拟环境里",
+      "包名和导入名不同（例如安装名和 import 名不一致）",
+      "运行目录不对，导致自己的模块找不到"
+    ],
+    "troubleshoot": [
+      "打印 sys.executable 和 sys.path",
+      "用 python -m pip show 包名 确认安装位置"
+    ],
+    "fix_direction": [
+      "在当前解释器里安装，或修正运行目录与导入路径"
+    ],
+    "snippet": "python -m pip install 包名",
+    "keywords": [
+      "import",
+      "from",
+      "pip",
+      "venv"
+    ]
+  },
+  {
+    "id": "py-import-002",
+    "language": "python",
+    "category": "exception",
+    "error_type": "ImportError",
+    "title": "循环导入或导入了模块里不存在的名字",
+    "error_patterns": [
+      "ImportError: cannot import name 'xxx' from partially initialized module 'yyy' (most likely due to a circular import)",
+      "ImportError: cannot import name 'xxx' from 'yyy'"
+    ],
+    "causes": [
+      "两个模块在顶层互相 import",
+      "名字拼错，或者在新版本库里已被移除"
+    ],
+    "troubleshoot": [
+      "画出模块之间的 import 关系，看是否成环",
+      "打印 dir(模块) 看有没有这个名字"
+    ],
+    "fix_direction": [
+      "把共享的部分抽到第三个模块，或改成在函数内部导入"
+    ],
+    "snippet": "from . import shared",
+    "keywords": [
+      "from",
+      "import",
+      "circular",
+      "partially initialized"
+    ]
+  },
+  {
+    "id": "py-type-001",
+    "language": "python",
+    "category": "exception",
+    "error_type": "TypeError",
+    "title": "不同类型直接相加或拼接",
+    "error_patterns": [
+      "TypeError: can only concatenate str (not \"int\") to str",
+      "TypeError: unsupported operand type(s) for +: 'int' and 'str'"
+    ],
+    "causes": [
+      "input() 和文件读取得到的都是字符串",
+      "拼接输出时把数字直接和字符串相加"
+    ],
+    "troubleshoot": [
+      "打印参与运算的两个值的 type()"
+    ],
+    "fix_direction": [
+      "先显式转换类型，输出时用 f-string"
+    ],
+    "snippet": "message = f\"共 {count} 条\"",
+    "keywords": [
+      "+",
+      "str(",
+      "input(",
+      "int("
+    ]
+  }
+]

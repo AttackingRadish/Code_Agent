@@ -1,0 +1,5751 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>代码诊断台 · 本地演示</title>
+  <style>
+    :root {
+      color-scheme: light;
+
+      /* 页面与面板：用极浅的暖灰拉开层次，而不是纯白+浅灰 */
+      --page-bg: #FBFAF8;          /* 暖白页面底 */
+      --panel-bg: #FFFFFF;         /* 手动配色基色；面板玻璃见 --glass-bg */
+      --code-bg: #F4F2EE;          /* 代码区暖灰 */
+      --surface-subtle: #F7F5F1;
+
+      /* 文本：暖调深灰，比纯灰更有温度 */
+      --text-primary: #2E2C2A;
+      --text-secondary: #6B6660;
+      --border-color: #E6E2DB;
+      --border-hover: #CFC9BF;
+
+      /* 主色：蓝，保持 */
+      --accent: #6181c5e2;
+      --accent-hover: #3a5ec1;
+      --accent-disabled: #7CA3F0;
+      --accent-soft: #EEF3FE;
+      --accent-line: #BFD3FA;
+      --on-accent: #FFFFFF;
+      --focus-ring: rgba(37, 99, 235, 0.16);
+
+      /* 辅助色：青绿，用于成功/检索命中/次要强调 */
+      --success: #0F766E;
+      --success-soft: #E6F5F2;
+      --success-line: #A7DCD3;
+      --success-dot: #14B8A6;
+
+      /* 警示色：琥珀，用于“假数据模式”徽章、提示等 */
+      --warning: #B45309;
+      --warning-soft: #FEF3E2;
+      --warning-line: #F5D3A3;
+      --warning-dot: #F59E0B;
+
+      /* 危险色：保持红，但稍微柔化 */
+      --danger: #C0392B;
+      --danger-soft: #FDF2F0;
+      --danger-line: #F2C4BE;
+      --danger-ring: rgba(192, 57, 43, 0.1);
+
+      --selection: #D6E4FD;
+      --scrollbar: #C9C4BB;
+
+      --shadow: 0 1px 3px rgba(46, 44, 42, 0.06);
+      --shadow-terminal: 0 10px 28px rgba(46, 44, 42, 0.08);
+      --shadow-button: 0 1px 2px rgba(37, 99, 235, 0.18);
+      --spinner-track: rgba(255, 255, 255, 0.34);
+
+      /* Liquid Glass：基于上方手动配色派生的半透明材质 */
+      --glass-bg: rgba(255, 255, 255, 0.55);
+      --glass-bg-strong: rgba(255, 255, 255, 0.72);
+      --glass-topbar-bg: rgba(255, 255, 255, 0.58);
+      --glass-code-bg: rgba(244, 242, 238, 0.62);
+      --glass-field-bg: rgba(255, 255, 255, 0.42);
+      --glass-field-hover: rgba(255, 255, 255, 0.58);
+      --glass-inner-bg: rgba(255, 255, 255, 0.24);
+      --glass-inner-hover: rgba(255, 255, 255, 0.42);
+      --glass-pill-bg: rgba(255, 255, 255, 0.38);
+      --glass-pill-hover: rgba(255, 255, 255, 0.62);
+      --glass-chip-bg: rgba(255, 255, 255, 0.34);
+      --glass-danger-bg: rgba(253, 242, 240, 0.55);
+      --glass-control-bg: rgba(46, 44, 42, 0.07);
+      --glass-edge: rgba(255, 255, 255, 0.35);
+      --glass-edge-soft: rgba(255, 255, 255, 0.28);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 32px rgba(0, 0, 0, 0.08);
+      --glass-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 4px 18px rgba(0, 0, 0, 0.06);
+      --glass-inset-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.12);
+      --glass-button-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 55%);
+      --glass-divider: rgba(46, 44, 42, 0.08);
+      --glass-hairline: rgba(46, 44, 42, 0.06);
+      --topbar-hairline: rgba(46, 44, 42, 0.09);
+      --field-border: rgba(0, 0, 0, 0.08);
+      --field-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 4px var(--focus-ring), 0 10px 26px rgba(97, 129, 197, 0.14);
+      --glass-accent: rgba(58, 94, 193, 0.92);
+      --glass-accent-hover: rgba(72, 106, 206, 0.94);
+      --glass-accent-disabled: rgba(124, 163, 240, 0.62);
+      --glass-accent-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -1px 0 rgba(0, 0, 0, 0.1), 0 8px 24px rgba(58, 94, 193, 0.24);
+      --glass-accent-tint: rgba(238, 243, 254, 0.72);
+      --glass-success-tint: rgba(230, 245, 242, 0.75);
+      --glass-danger-tint: rgba(253, 242, 240, 0.78);
+      --skeleton-block: rgba(97, 129, 197, 0.12);
+      --skeleton-sheen: rgba(255, 255, 255, 0.64);
+      --glass-ambient-blue: rgba(97, 129, 197, 0.2);
+      --glass-ambient-teal: rgba(20, 184, 166, 0.12);
+      --glass-ambient-warm: rgba(245, 158, 11, 0.1);
+      --glass-ambient-rose: rgba(192, 57, 43, 0.055);
+      --editor-scrim: rgba(16, 24, 40, 0.36);
+
+      /* 语义别名保持原样，自动继承上面的新值 */
+      --page: var(--page-bg);
+      --surface: var(--panel-bg);
+      --ink: var(--text-primary);
+      --ink-2: var(--text-primary);
+      --muted: var(--text-secondary);
+      --meta: var(--text-secondary);
+      --placeholder: var(--text-secondary);
+      --line: var(--border-color);
+      --line-strong: var(--border-color);
+      --surface-code: var(--code-bg);
+      --accent-dark: var(--accent);
+      --mono: ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: "Songti SC", "SimSun", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", Georgia, "Times New Roman", serif;
+      /* --sans：当前手动设置的衬线字体 */
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+
+      --page-bg: #16181F;          /* 更深的蓝黑页面底 */
+      --panel-bg: #1F2330;         /* 手动配色基色；面板玻璃见 --glass-bg */
+      --code-bg: #12141A;          /* 代码区最深 */
+      --surface-subtle: #262B3A;
+
+      --text-primary: #D6DAE8;
+      --text-secondary: #8A93AD;
+      --border-color: #343B52;
+      --border-hover: #4A5372;
+
+      --accent: #6E9BFF;
+      --accent-hover: #8AB0FF;
+      --accent-disabled: #4A6BB5;
+      --accent-soft: #222C4A;
+      --accent-line: #3D5490;
+      --on-accent: #10121A;
+      --focus-ring: rgba(110, 155, 255, 0.22);
+
+      --success: #5EEAD4;
+      --success-soft: #1B3330;
+      --success-line: #2F5F58;
+      --success-dot: #2DD4BF;
+
+      --warning: #FBBF24;
+      --warning-soft: #3A2E1A;
+      --warning-line: #6B5124;
+      --warning-dot: #F59E0B;
+
+      --danger: #FB7185;
+      --danger-soft: #3A2027;
+      --danger-line: #6B3540;
+      --danger-ring: rgba(251, 113, 133, 0.16);
+
+      --selection: #2E3E66;
+      --scrollbar: #3A4159;
+
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+      --shadow-terminal: 0 10px 28px rgba(0, 0, 0, 0.35);
+      --shadow-button: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --spinner-track: rgba(16, 18, 26, 0.35);
+
+      --glass-bg: rgba(30, 34, 48, 0.55);
+      --glass-bg-strong: rgba(34, 39, 56, 0.74);
+      --glass-topbar-bg: rgba(22, 24, 34, 0.62);
+      --glass-code-bg: rgba(18, 20, 26, 0.62);
+      --glass-field-bg: rgba(10, 12, 19, 0.3);
+      --glass-field-hover: rgba(10, 12, 19, 0.42);
+      --glass-inner-bg: rgba(255, 255, 255, 0.045);
+      --glass-inner-hover: rgba(255, 255, 255, 0.08);
+      --glass-pill-bg: rgba(255, 255, 255, 0.07);
+      --glass-pill-hover: rgba(255, 255, 255, 0.13);
+      --glass-chip-bg: rgba(255, 255, 255, 0.06);
+      --glass-danger-bg: rgba(58, 32, 39, 0.55);
+      --glass-control-bg: rgba(255, 255, 255, 0.07);
+      --glass-edge: rgba(255, 255, 255, 0.16);
+      --glass-edge-soft: rgba(255, 255, 255, 0.1);
+      --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 8px 32px rgba(0, 0, 0, 0.32);
+      --glass-shadow-soft: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 18px rgba(0, 0, 0, 0.22);
+      --glass-inset-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+      --glass-button-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0) 55%);
+      --glass-divider: rgba(255, 255, 255, 0.08);
+      --glass-hairline: rgba(255, 255, 255, 0.06);
+      --topbar-hairline: rgba(255, 255, 255, 0.08);
+      --field-focus-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 0 0 4px var(--focus-ring), 0 10px 26px rgba(0, 0, 0, 0.24);
+      --glass-accent: rgba(110, 155, 255, 0.84);
+      --glass-accent-hover: rgba(138, 176, 255, 0.92);
+      --glass-accent-disabled: rgba(74, 107, 181, 0.64);
+      --glass-accent-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 8px 24px rgba(0, 0, 0, 0.3);
+      --glass-accent-tint: rgba(34, 44, 74, 0.72);
+      --glass-success-tint: rgba(27, 51, 48, 0.75);
+      --glass-danger-tint: rgba(58, 32, 39, 0.78);
+      --skeleton-block: rgba(255, 255, 255, 0.08);
+      --skeleton-sheen: rgba(255, 255, 255, 0.17);
+      --glass-ambient-blue: rgba(110, 155, 255, 0.24);
+      --glass-ambient-teal: rgba(45, 212, 191, 0.1);
+      --glass-ambient-warm: rgba(245, 158, 11, 0.07);
+      --glass-ambient-rose: rgba(251, 113, 133, 0.07);
+      --editor-scrim: rgba(4, 6, 13, 0.62);
+    }
+    :root[data-theme="dark"] .status-tag--error.has-value {
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--danger-line);
+    }
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      background: var(--page);
+    }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background-color: var(--page);
+      background-image:
+        radial-gradient(ellipse 44% 36% at 7% 0%, var(--glass-ambient-blue), transparent 72%),
+        radial-gradient(ellipse 34% 30% at 96% 8%, var(--glass-ambient-teal), transparent 74%),
+        radial-gradient(ellipse 46% 38% at 82% 96%, var(--glass-ambient-warm), transparent 76%),
+        radial-gradient(ellipse 34% 38% at 26% 100%, var(--glass-ambient-rose), transparent 78%);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    code,
+    kbd {
+      font-family: var(--mono);
+    }
+
+    ::selection {
+      background: var(--selection);
+      color: var(--ink);
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .sr-only {
+      position: absolute !important;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    /* Top bar */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      background: var(--glass-topbar-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: 0 1px 0 var(--topbar-hairline);
+    }
+
+    .topbar__inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 60px;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0 28px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand__mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 31px;
+      height: 31px;
+      border-radius: 10px;
+      background: var(--glass-accent);
+      color: var(--on-accent);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 4px 14px var(--focus-ring);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1;
+      letter-spacing: -0.08em;
+    }
+
+    .brand__name {
+      margin: 0;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 680;
+      line-height: 1.2;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .theme-control {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 7px;
+      margin-left: 3px;
+    }
+
+    .theme-control__label {
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+      white-space: nowrap;
+      transition: color 0.15s ease;
+    }
+
+    .theme-control__label[data-theme-label="light"] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    :root[data-theme="dark"] .theme-control__label[data-theme-label="light"] {
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    :root[data-theme="dark"] .theme-control__label[data-theme-label="dark"] {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .theme-switch {
+      position: relative;
+      display: inline-flex;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 18px;
+    }
+
+    .theme-switch input {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .theme-switch__track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--glass-control-bg);
+      box-shadow: var(--glass-inset-shadow);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .theme-switch__thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--muted);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition:
+        transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1),
+        width 0.18s ease,
+        background-color 0.28s ease;
+    }
+    
+    .theme-switch input:checked + .theme-switch__track {
+      background: var(--accent);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 3px 10px var(--focus-ring);
+    }
+
+    .theme-switch input:checked + .theme-switch__track .theme-switch__thumb {
+      background: var(--on-accent);
+      transform: translateX(16px);
+    }
+
+    .theme-switch input:focus-visible + .theme-switch__track {
+      outline: none;
+      box-shadow: var(--glass-inset-shadow), 0 0 0 4px var(--focus-ring);
+    }
+    /* 按下时 thumb 拉宽，模拟 iOS 弹簧 */
+    .theme-switch:active .theme-switch__thumb {
+      width: 22px;
+    }
+    .theme-switch input:checked:active + .theme-switch__track .theme-switch__thumb {
+      width: 22px;
+      transform: translateX(12px);
+    }
+
+    :root.is-theme-switching *,
+    :root.is-theme-switching *::before,
+    :root.is-theme-switching *::after {
+      transition: none !important;
+    }
+
+    .brand__sub {
+      margin-left: 2px;
+      padding-left: 12px;
+      box-shadow: inset 1px 0 0 var(--glass-hairline);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .topbar__right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--glass-success-tint);
+      color: var(--success);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .mode-badge__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--success-dot);
+    }
+
+    /* Workspace */
+    .workspace {
+      --left-panel-width: 390px;
+      display: grid;
+      grid-template-columns: var(--left-panel-width) 20px minmax(0, 1fr);
+      gap: 0;
+      align-items: start;
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 24px 28px 48px;
+    }
+
+    .column-resizer {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      align-self: stretch;
+      min-width: 0;
+      min-height: 100%;
+      outline: none;
+      cursor: col-resize;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .column-resizer::before {
+      content: "";
+      position: absolute;
+      top: 14px;
+      bottom: 14px;
+      left: 50%;
+      width: 2px;
+      border-radius: 999px;
+      background: var(--glass-divider);
+      transform: translateX(-50%);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .column-resizer__grip {
+      position: sticky;
+      top: calc(50vh - 18px);
+      z-index: 1;
+      display: block;
+      width: 8px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      -webkit-backdrop-filter: blur(14px) saturate(160%);
+      backdrop-filter: blur(14px) saturate(160%);
+      box-shadow: var(--glass-shadow-soft);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .column-resizer:hover::before,
+    .column-resizer.is-dragging::before,
+    .column-resizer:focus-visible::before {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--focus-ring);
+    }
+
+    .column-resizer:hover .column-resizer__grip,
+    .column-resizer.is-dragging .column-resizer__grip,
+    .column-resizer:focus-visible .column-resizer__grip {
+      background: var(--glass-accent);
+      box-shadow: inset 0 1px 0 var(--glass-edge), 0 0 0 3px var(--focus-ring);
+    }
+
+    .column-resizer:focus-visible .column-resizer__grip {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    body.is-resizing,
+    body.is-resizing * {
+      cursor: col-resize !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+
+    .panel {
+      min-width: 0;
+      border-radius: 20px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .panel--input {
+      position: sticky;
+      top: 20px;
+      padding: 24px;
+    }
+
+    .panel--result {
+      position: relative;
+      padding: 24px 26px;
+    }
+
+    .panel--input,
+    .panel--result {
+      -webkit-mask-image: none;
+      mask-image: none;
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-size: 100% 100%;
+      mask-size: 100% 100%;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+
+    .eyebrow {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0.11em;
+    }
+
+    .panel-title {
+      margin: 0;
+      color: var(--ink);
+      font-size: 22px;
+      font-weight: 660;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+
+    .panel-desc {
+      margin: 0 0 21px;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+
+    /* Input form */
+    .form-field {
+      margin: 0 0 17px;
+    }
+
+    .field-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+    }
+
+    .field-label {
+      display: block;
+      margin: 0 0 7px;
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 620;
+      line-height: 1.4;
+    }
+
+    .field-heading .field-label {
+      margin-bottom: 0;
+    }
+
+    .field-aside {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .optional {
+      margin-left: 3px;
+      color: var(--meta);
+      font-size: 11.5px;
+      font-weight: 450;
+    }
+
+    .editor {
+      --code-line-height: 22px;
+      --code-padding-top: 13px;
+      --code-padding-bottom: 14px;
+      overflow: hidden;
+      border: 1px solid var(--field-border);
+      border-radius: 16px;
+      background: var(--glass-code-bg);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .editor:focus-within {
+      border-color: var(--field-border);
+      box-shadow: var(--field-focus-shadow);
+    }
+
+    .editor.is-invalid {
+      border-color: var(--field-border);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 0 0 4px var(--danger-ring);
+    }
+
+    .editor__bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 33px;
+      padding: 0 12px;
+      background: var(--glass-inner-bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.2;
+      box-shadow: inset 0 -1px 0 var(--glass-hairline);
+    }
+
+    .editor__local-copy {
+      margin: 0;
+      padding: 5px 12px 6px;
+      background: var(--glass-inner-bg);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 11px;
+      line-height: 1.35;
+      box-shadow: inset 0 -1px 0 var(--glass-hairline);
+    }
+
+    .editor__file {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .editor__file svg {
+      flex: 0 0 auto;
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+    }
+
+    .editor__filename {
+      flex: 0 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 500;
+      line-height: 1.2;
+      text-align: left;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .editor__filename:hover {
+      background: var(--glass-pill-bg);
+      color: var(--ink);
+    }
+
+    .editor__filename:focus-visible {
+      outline: none;
+      background: var(--glass-pill-bg);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .editor__dirty {
+      flex: 0 0 auto;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--warning-dot);
+      box-shadow: 0 0 0 2px var(--warning-soft);
+    }
+
+    .editor__tools {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      gap: 2px;
+    }
+
+    .editor__lang {
+      display: inline-flex;
+      align-items: center;
+      min-height: 22px;
+      padding: 2px 4px;
+    }
+
+    .editor__expand,
+    .editor__action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      min-height: 22px;
+      padding: 2px 4px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.2;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .editor__expand:hover,
+    .editor__action:hover {
+      background: var(--glass-pill-bg);
+      color: var(--ink);
+    }
+
+    .editor__expand:focus-visible,
+    .editor__action:focus-visible {
+      outline: none;
+      background: var(--glass-pill-bg);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .editor__action:active {
+      transform: translateY(1px);
+    }
+
+    .editor__action:disabled {
+      opacity: 0.55;
+      cursor: default;
+      transform: none;
+    }
+
+    .editor__save {
+      min-width: 56px;
+    }
+
+    .editor__save.is-saved {
+      background: var(--glass-success-tint);
+      color: var(--success);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      animation: save-confirm 0.3s ease;
+    }
+
+    .editor__save.is-error {
+      background: var(--glass-danger-tint);
+      color: var(--danger);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      animation: save-confirm 0.3s ease;
+    }
+
+    @keyframes save-confirm {
+      0% {
+        transform: scale(0.94);
+      }
+      55% {
+        transform: scale(1.04);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    @media (max-width: 360px) {
+      .editor__bar {
+        gap: 8px;
+        padding: 0 10px;
+      }
+    }
+
+    .editor__body {
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+    }
+
+    .editor__error-line {
+      position: absolute;
+      top: 0;
+      right: 0;
+      left: 0;
+      z-index: 0;
+      height: var(--code-line-height);
+      background: var(--danger-soft);
+      box-shadow: inset 2px 0 0 var(--danger);
+      pointer-events: none;
+    }
+
+    .editor__gutter {
+      position: relative;
+      z-index: 1;
+      flex: 0 0 auto;
+      min-width: 42px;
+      padding: var(--code-padding-top) 10px var(--code-padding-bottom) 12px;
+      overflow: hidden;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: var(--code-line-height);
+      text-align: right;
+      white-space: pre;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: inset -1px 0 0 var(--glass-divider);
+    }
+
+    .line-number {
+      display: block;
+      height: var(--code-line-height);
+      line-height: var(--code-line-height);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .line-number.is-error-line {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .editor__input {
+      display: block;
+      position: relative;
+      z-index: 1;
+      flex: 1 1 auto;
+      width: auto;
+      min-width: 0;
+      height: 220px;
+      min-height: 200px;
+      margin: 0;
+      padding: var(--code-padding-top) 14px var(--code-padding-bottom);
+      resize: vertical;
+      border: 0;
+      border-radius: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: var(--code-line-height);
+      tab-size: 4;
+      white-space: pre;
+      overflow: auto;
+      scrollbar-color: var(--scrollbar) transparent;
+    }
+
+    /* 非模态浮窗：只解除左栏面板的 backdrop-filter / mask，
+       避免它成为 fixed 编辑器的包含块，不拦截主界面其他操作。 */
+    body.is-editor-expanded .panel--input {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    .editor.is-expanded {
+      --editor-bar-height: 40px;
+      position: fixed;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: var(--glass-code-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow), 0 24px 80px var(--editor-scrim);
+    }
+
+    .editor.is-expanded .editor__bar {
+      flex: 0 0 var(--editor-bar-height);
+      height: var(--editor-bar-height);
+      min-height: var(--editor-bar-height);
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .editor.is-expanded .editor__body {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .editor.is-expanded .editor__input {
+      flex: 1 1 auto;
+      height: 100% !important;
+      min-height: 0 !important;
+      resize: none;
+      overscroll-behavior: contain;
+    }
+
+    .editor.is-expanded.is-moving .editor__bar {
+      cursor: grabbing;
+    }
+
+    .editor.is-expanded .editor__expand {
+      color: var(--accent-dark);
+    }
+
+    .editor__resize-handle {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      z-index: 4;
+      display: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 9px;
+      background: var(--glass-pill-bg);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      cursor: nwse-resize;
+      touch-action: none;
+    }
+
+    .editor.is-expanded .editor__resize-handle {
+      display: block;
+    }
+
+    .editor__resize-handle::before {
+      content: "";
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      width: 9px;
+      height: 9px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      border-radius: 0 0 2px 0;
+    }
+
+    .editor__resize-handle::after {
+      content: "";
+      position: absolute;
+      right: 9px;
+      bottom: 9px;
+      width: 4px;
+      height: 4px;
+      border-right: 1.5px solid var(--muted);
+      border-bottom: 1.5px solid var(--muted);
+      border-radius: 0 0 1px 0;
+      opacity: 0.55;
+    }
+
+    .field-hint,
+    .field-error {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .field-hint {
+      color: var(--muted);
+    }
+
+    .field-error {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    .text-input {
+      display: block;
+      width: 100%;
+      height: 40px;
+      margin: 0;
+      padding: 0 11px;
+      border: 1px solid var(--field-border);
+      border-radius: 16px;
+      outline: none;
+      background: var(--glass-field-bg);
+      color: var(--ink);
+      font-size: 13px;
+      line-height: 1.4;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .text-input::placeholder {
+      color: var(--placeholder);
+      opacity: 1;
+    }
+
+    .text-input:hover {
+      background: var(--glass-field-hover);
+    }
+
+    .text-input:focus {
+      border-color: var(--field-border);
+      background: var(--glass-field-bg);
+      box-shadow: var(--field-focus-shadow);
+    }
+
+    textarea.text-input {
+      height: auto;
+      min-height: 62px;
+      max-height: 180px;
+      padding: 7px 11px 8px;
+      line-height: 1.55;
+      overflow-y: auto;
+      resize: vertical;
+    }
+
+    .rag-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 17px 0 18px;
+      padding: 11px 12px;
+      border: 0;
+      border-radius: 16px;
+      background: var(--glass-inner-bg);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      cursor: pointer;
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .rag-option:hover {
+      background: var(--glass-inner-hover);
+    }
+
+    .rag-option:has(input:checked) {
+      background: var(--glass-success-tint);
+      box-shadow: var(--glass-shadow-soft);
+    }
+    .rag-option:has(input:checked) .rag-option__label {
+      color: var(--success);
+    }
+    .rag-option input {
+      flex: 0 0 auto;
+      width: 15px;
+      height: 15px;
+      margin: 2px 0 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .rag-option__text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .rag-option__label {
+      color: var(--ink-2);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .rag-option__hint {
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .diagnose-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 44px;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 999px;
+      background-color: var(--glass-accent);
+      background-image: var(--glass-button-sheen);
+      color: var(--on-accent);
+      font-size: 13.5px;
+      font-weight: 620;
+      line-height: 1;
+      box-shadow: var(--glass-accent-shadow);
+      transition: background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .diagnose-btn:hover:not(:disabled) {
+      background-color: var(--glass-accent-hover);
+    }
+
+    .diagnose-btn:active:not(:disabled) {
+      background-color: var(--glass-accent);
+    }
+
+    .diagnose-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--glass-accent-shadow), 0 0 0 4px var(--focus-ring);
+    }
+
+    .diagnose-btn:disabled {
+      background-color: var(--glass-accent-disabled);
+      color: var(--on-accent);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+      cursor: wait;
+    }
+
+    .diagnose-btn__prompt {
+      color: var(--on-accent);
+      opacity: 0.72;
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      flex: 0 0 auto;
+      border: 2px solid var(--spinner-track);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .thinking-progress {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 240px;
+      gap: 8px;
+      width: 240px;
+      min-width: 170px;
+      max-width: 100%;
+      margin: 0;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--glass-field-bg);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--field-border);
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 50ms ease, transform 50ms ease;
+    }
+
+    .thinking-progress.is-leaving {
+      opacity: 0;
+      transform: translateY(-3px) scale(0.985);
+    }
+
+    .thinking-progress__label {
+      flex: 0 0 70px;
+      width: 70px;
+      overflow: hidden;
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 11px;
+      font-weight: 550;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .thinking-progress__percent {
+      flex: 0 0 28px;
+      width: 28px;
+      min-width: 0;
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .thinking-progress__track {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 5px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--glass-inner-bg);
+      box-shadow: inset 0 1px 2px var(--glass-hairline), inset 0 0 0 1px var(--field-border);
+    }
+
+    .thinking-progress__fill {
+      width: 20%;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 0 10px var(--focus-ring);
+    }
+
+    .form-note {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 10px;
+      margin: 10px 0 0;
+      color: var(--meta);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
+    .form-note kbd {
+      padding: 1px 4px;
+      border: 0;
+      border-radius: 7px;
+      background: var(--glass-chip-bg);
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.35;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    /* Result header */
+    .result-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 20px;
+      box-shadow: 0 1px 0 var(--glass-hairline);
+    }
+
+    .result-title-group {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .result-title-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      min-width: 0;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: stretch;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .result-close {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 30px;
+      width: 30px;
+      height: 30px;
+      margin-top: 2px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: var(--glass-chip-bg);
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 1;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--field-border);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .result-close:hover {
+      background: var(--glass-pill-hover);
+      color: var(--ink);
+    }
+
+    .result-close:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .result-close:active {
+      transform: translateY(1px);
+    }
+
+    .status-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      min-height: 34px;
+      padding: 6px 10px 6px 11px;
+      border-radius: 999px;
+      background: var(--glass-chip-bg);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .status-tag__key {
+      color: var(--muted);
+      font-family: var(--sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .status-tag__value {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .status-tag.has-value .status-tag__value {
+      color: var(--ink);
+    }
+
+    .status-tag--error.has-value {
+      background: var(--glass-danger-tint);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), 0 3px 12px var(--danger-ring);
+    }
+
+    .status-tag--error.has-value .status-tag__key {
+      color: var(--danger);
+    }
+
+    .status-tag--error.has-value .status-tag__value {
+      color: var(--danger);
+    }
+
+    .status-tag--run {
+      gap: 0;
+      padding: 5px 12px;
+    }
+
+    .status-tag--run .status-tag__value {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 550;
+      line-height: 1.45;
+    }
+
+    .status-tag--success {
+      background: var(--glass-success-tint);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--success-line);
+    }
+
+    .status-tag--success .status-tag__value {
+      color: var(--success);
+    }
+
+    .status-tag--neutral {
+      background: var(--glass-chip-bg);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--field-border);
+    }
+
+    .status-tag--neutral .status-tag__value {
+      color: var(--muted);
+    }
+
+    .error-line-block {
+      padding: 14px 16px 15px;
+      border-radius: 18px;
+      background: var(--glass-danger-bg);
+      color: var(--danger);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow), 0 6px 24px var(--danger-ring);
+    }
+
+    .error-line-block__meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .error-line-block__title {
+      margin: 0;
+      color: var(--danger);
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+    }
+
+    .error-line-block__line {
+      display: inline-flex;
+      align-items: center;
+      min-height: 20px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--glass-danger-tint);
+      color: var(--danger);
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.2;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .error-line-block__code {
+      display: block;
+      max-width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-x: auto;
+      color: var(--danger);
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.68;
+      white-space: pre;
+      tab-size: 4;
+      scrollbar-color: var(--scrollbar) transparent;
+      scrollbar-width: thin;
+    }
+
+    /* Empty state */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 446px;
+      padding: 38px 20px 30px;
+      text-align: center;
+    }
+
+    .empty-terminal {
+      width: min(430px, 100%);
+      margin: 0 0 22px;
+      overflow: hidden;
+      border-radius: 20px;
+      background: var(--glass-code-bg);
+      color: var(--text-primary);
+      text-align: left;
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .empty-terminal__bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 9px 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.2;
+      box-shadow: inset 0 -1px 0 var(--glass-hairline);
+    }
+
+    .empty-terminal__dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.6;
+    }
+
+    .empty-terminal__name {
+      margin-left: 6px;
+    }
+
+    .empty-terminal__body {
+      padding: 12px 14px 13px;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.8;
+    }
+
+    .empty-terminal__line {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .empty-terminal__prompt {
+      margin-right: 6px;
+      color: var(--accent);
+    }
+
+    .empty-terminal__comment {
+      color: var(--muted);
+    }
+
+    .empty-title {
+      margin: 0 0 6px;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 640;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+    }
+
+    .empty-copy {
+      max-width: 460px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.75;
+    }
+
+    .empty-state.has-diagnosis-error .empty-title {
+      color: var(--danger);
+    }
+
+    .empty-state.has-diagnosis-error .empty-copy {
+      color: var(--ink);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* AI diagnosis marker */
+    .ai-marker {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 6;
+      width: 108px;
+      height: 108px;
+      pointer-events: none;
+      transform-origin: 0 0;
+      transform: translate3d(var(--ai-x, 0px), var(--ai-y, 0px), 0)
+        scale(var(--ai-scale, 1));
+      will-change: transform;
+    }
+
+    .ai-marker.is-docked {
+      transition: transform 540ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .ai-marker__art {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      transform-origin: 50% 50%;
+      filter: drop-shadow(0 0 18px var(--focus-ring));
+      transition: filter 0.5s ease;
+    }
+
+    .ai-marker__star {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+
+    .ai-marker.is-idle .ai-marker__art {
+      animation: ai-marker-breathe 3s ease-in-out infinite;
+    }
+
+    .ai-marker.is-running .ai-marker__art {
+      animation: ai-marker-pulse 1.4s ease-in-out infinite;
+    }
+
+    .ai-marker.is-running .ai-marker__star--main {
+      animation: ai-marker-turn 2.6s ease-in-out infinite;
+    }
+
+    .ai-marker.is-running .ai-marker__star--sub {
+      animation: ai-marker-swing 1.15s ease-in-out infinite alternate;
+    }
+
+    .ai-marker.is-docked .ai-marker__art {
+      filter: drop-shadow(0 0 5px var(--focus-ring));
+    }
+
+    .ai-marker.is-docked-running .ai-marker__art {
+      animation: ai-marker-docked-pulse 1.15s ease-in-out infinite;
+      filter: drop-shadow(0 0 9px var(--focus-ring));
+    }
+
+    .ai-marker.is-docked-running .ai-marker__star--main {
+      animation: ai-marker-turn 2.6s ease-in-out infinite;
+    }
+
+    .ai-marker.is-docked-running .ai-marker__star--sub {
+      animation: ai-marker-swing 1.15s ease-in-out infinite alternate;
+    }
+
+    .ai-marker.is-docked-running .ai-marker__ring {
+      animation: ai-marker-ring 1.9s ease-out infinite;
+    }
+
+    .ai-marker__ring {
+      position: absolute;
+      top: 20%;
+      left: 13.33%;
+      width: 70%;
+      height: 70%;
+      border: 1px solid var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 20px var(--focus-ring);
+      opacity: 0;
+      transform: scale(0.72);
+    }
+
+    .ai-marker.is-running .ai-marker__ring {
+      animation: ai-marker-ring 1.9s ease-out infinite;
+    }
+
+    .ai-marker__stop-accent {
+      stop-color: var(--accent);
+    }
+
+    .ai-marker__stop-hover {
+      stop-color: var(--accent-hover);
+    }
+
+    .ai-marker__stop-glass {
+      stop-color: var(--glass-accent);
+    }
+
+    .ai-marker__stop-edge {
+      stop-color: var(--glass-edge);
+    }
+
+    .result-head.is-ai-docked > .result-title-group {
+      padding-right: 34px;
+    }
+
+    .result-head.is-ai-docked .thinking-progress {
+      margin-left: 34px;
+    }
+
+    @keyframes ai-marker-breathe {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.03);
+      }
+    }
+
+    @keyframes ai-marker-pulse {
+      0%,
+      100% {
+        transform: scale(1);
+      }
+      50% {
+        transform: scale(1.04);
+      }
+    }
+
+    @keyframes ai-marker-docked-pulse {
+      0%,
+      100% {
+        transform: translateY(0) scale(1);
+      }
+      45% {
+        transform: translateY(-5%) scale(1.04);
+      }
+    }
+
+    @keyframes ai-marker-turn {
+      0%,
+      100% {
+        transform: rotate(-5deg);
+      }
+      50% {
+        transform: rotate(9deg);
+      }
+    }
+
+    @keyframes ai-marker-swing {
+      from {
+        opacity: 0.62;
+        transform: rotate(10deg) scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: rotate(-12deg) scale(1.05);
+      }
+    }
+
+    @keyframes ai-marker-ring {
+      0% {
+        opacity: 0;
+        transform: scale(0.7);
+      }
+      18% {
+        opacity: 0.55;
+      }
+      70% {
+        opacity: 0;
+        transform: scale(1.35);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(1.35);
+      }
+    }
+
+    /* Result skeleton */
+    .result-skeleton {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      padding-top: 22px;
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .result-skeleton.is-leaving {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+
+    .skeleton-section {
+      min-width: 0;
+    }
+
+    .skeleton-block {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--skeleton-block);
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .skeleton-block::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--skeleton-sheen), transparent);
+      animation: skeleton-shimmer 1.5s ease-in-out infinite;
+      transform: translateX(-100%);
+    }
+
+    .skeleton-block--full {
+      width: 100%;
+    }
+
+    .skeleton-block--long {
+      width: 92%;
+    }
+
+    .skeleton-block--medium {
+      width: 68%;
+    }
+
+    .skeleton-block--short {
+      width: 42%;
+    }
+
+    .skeleton-block--meta {
+      flex: 0 0 auto;
+      width: 54px;
+      height: 10px;
+    }
+
+    .skeleton-block--label {
+      width: 70%;
+      height: 11px;
+    }
+
+    .skeleton-block--pill {
+      flex: 0 0 auto;
+      width: 46px;
+      height: 16px;
+    }
+
+    .skeleton-block--index {
+      flex: 0 0 auto;
+      width: 42px;
+      height: 21px;
+    }
+
+    .skeleton-block--test-input {
+      width: 58%;
+      height: 12px;
+      margin-top: 5px;
+    }
+
+    .skeleton-glass {
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .skeleton-error-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .skeleton-error-title {
+      color: var(--danger);
+      font-size: 11.5px;
+      font-weight: 650;
+      line-height: 1.4;
+      letter-spacing: 0.02em;
+    }
+
+    .skeleton-error-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 16px 15px;
+      border-radius: 18px;
+      background: var(--glass-danger-bg);
+      box-shadow: var(--glass-shadow), 0 6px 24px var(--danger-ring);
+    }
+
+    .skeleton-diagnosis__row {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      padding: 15px 17px;
+    }
+
+    .skeleton-diagnosis__row + .skeleton-diagnosis__row {
+      box-shadow: inset 0 1px 0 var(--glass-hairline);
+    }
+
+    .skeleton-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .skeleton-retrieval {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow-soft);
+    }
+
+    .skeleton-chip--wide {
+      flex: 0 1 auto;
+      width: 118px;
+      height: 28px;
+      border-radius: 999px;
+    }
+
+    .skeleton-chip--medium {
+      flex: 0 1 auto;
+      width: 96px;
+      height: 28px;
+      border-radius: 999px;
+    }
+
+    .skeleton-chip--short {
+      flex: 0 1 auto;
+      width: 72px;
+      height: 28px;
+      border-radius: 999px;
+    }
+
+    .skeleton-testcases {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skeleton-testcase__top {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 9px 14px;
+      background: var(--glass-inner-bg);
+      box-shadow: inset 0 -1px 0 var(--glass-hairline);
+    }
+
+    .skeleton-testcase__fields {
+      display: flex;
+      flex-direction: column;
+      padding: 5px 14px;
+    }
+
+    .skeleton-testcase__field {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding: 9px 0;
+    }
+
+    .skeleton-testcase__field + .skeleton-testcase__field {
+      box-shadow: inset 0 1px 0 var(--glass-hairline);
+    }
+
+    @keyframes skeleton-shimmer {
+      from {
+        transform: translateX(-100%);
+      }
+      to {
+        transform: translateX(100%);
+      }
+    }
+
+    /* Filled result */
+    .result-content {
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+      padding-top: 22px;
+    }
+
+    .result-content.is-entering {
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 200ms ease, transform 200ms ease;
+    }
+
+    .result-content.is-entering-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .result-section {
+      min-width: 0;
+    }
+
+    .result-section[hidden] {
+      display: none;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 650;
+      line-height: 1.4;
+      letter-spacing: -0.01em;
+    }
+
+    .section-index {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 21px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--glass-chip-bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .section-meta {
+      color: var(--meta);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.3;
+    }
+
+    .diagnosis-card {
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .diagnosis-block {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 16px;
+      padding: 15px 17px;
+    }
+
+    .diagnosis-block + .diagnosis-block {
+      box-shadow: inset 0 1px 0 var(--glass-hairline);
+    }
+
+    .diagnosis-heading {
+      margin: 0;
+      color: var(--accent-dark);
+      font-size: 13px;
+      font-weight: 650;
+      line-height: 1.75;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+    }
+
+    .diagnosis-body {
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 13.5px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .diagnosis-text {
+      margin: 0;
+    }
+
+    .diagnosis-code {
+      max-width: 100%;
+      margin: 9px 0;
+      padding: 11px 14px 12px 16px;
+      border-left: 2px solid var(--accent);
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--glass-field-bg), var(--glass-code-bg));
+      color: var(--text-primary);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.7;
+      white-space: pre;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      tab-size: 4;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), var(--glass-shadow-soft);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
+      scrollbar-color: var(--scrollbar) transparent;
+      scrollbar-width: thin;
+    }
+
+    .diagnosis-code code {
+      display: block;
+      width: max-content;
+      min-width: 100%;
+      font: inherit;
+      color: inherit;
+      white-space: inherit;
+      overflow-wrap: normal;
+    }
+
+    .diagnosis-inline-code {
+      padding: 1px 5px;
+      border: 1px solid var(--field-border);
+      border-radius: 7px;
+      background: var(--glass-field-bg);
+      color: var(--text-primary);
+      font-family: var(--mono);
+      font-size: inherit;
+      font-weight: inherit;
+      line-height: inherit;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .retrieval-box {
+      display: flex;
+      align-items: center;
+      min-height: 54px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow-soft);
+    }
+
+    .retrieved-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .retrieved-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--glass-accent-tint);
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 550;
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .retrieved-chip::before {
+      content: "#";
+      color: var(--accent);
+      font-weight: 500;
+      opacity: 0.65;
+    }
+
+    .retrieved-chip--knowledge {
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 3px 5px;
+      max-width: 100%;
+      min-height: 30px;
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: var(--glass-field-bg);
+      color: var(--ink-2);
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.55;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft), inset 0 0 0 1px var(--field-border);
+    }
+
+    .retrieved-chip--knowledge::before {
+      content: none;
+    }
+
+    .retrieved-chip__type {
+      flex: 0 1 auto;
+      min-width: 0;
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+    }
+
+    .retrieved-chip__sep {
+      flex: 0 0 auto;
+      color: var(--muted);
+      opacity: 0.7;
+    }
+
+    .retrieved-chip__title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .retrieval-off {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12.5px;
+      line-height: 1.6;
+    }
+
+    .testcase-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .testcase-item {
+      overflow: hidden;
+      border-radius: 18px;
+      background: var(--glass-bg);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .testcase-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 8px 14px;
+      background: var(--glass-inner-bg);
+      box-shadow: inset 0 -1px 0 var(--glass-hairline);
+    }
+
+    .testcase-index {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      min-height: 21px;
+      margin-top: 1px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--glass-accent-tint);
+      color: var(--accent-dark);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      font-weight: 650;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .testcase-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      margin: 0;
+      color: var(--text-primary);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.68;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .testcase-fields {
+      margin: 0;
+      padding: 4px 14px;
+    }
+
+    .testcase-field {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      padding: 9px 0;
+    }
+
+    .testcase-field + .testcase-field {
+      box-shadow: inset 0 1px 0 var(--glass-hairline);
+    }
+
+    .testcase-field dt {
+      color: var(--meta);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-weight: 500;
+      line-height: 1.72;
+    }
+
+    .testcase-field dd {
+      min-width: 0;
+      margin: 0;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.68;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .testcase-field code {
+      display: inline-block;
+      max-width: 100%;
+      padding: 2px 6px;
+      border: 1px solid var(--field-border);
+      border-radius: 10px;
+      background: var(--glass-field-bg);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      line-height: 1.68;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    .demo-note {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin: 4px 0 0;
+      padding-top: 15px;
+      box-shadow: inset 0 1px 0 var(--glass-hairline);
+      color: var(--meta);
+      font-size: 11.5px;
+      line-height: 1.6;
+    }
+
+    .demo-note__mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      border-radius: 50%;
+      background: var(--glass-chip-bg);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1;
+      box-shadow: inset 0 1px 0 var(--glass-edge-soft);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .spinner {
+        animation: none;
+      }
+
+      .editor,
+      .editor__action,
+      .text-input,
+      .rag-option,
+      .diagnose-btn,
+      .theme-control__label,
+      .theme-switch__track,
+      .theme-switch__thumb,
+      .column-resizer::before,
+      .column-resizer__grip {
+        transition: none;
+      }
+
+      .editor__save.is-saved,
+      .editor__save.is-error {
+        animation: none;
+      }
+
+      .thinking-progress,
+      .result-skeleton,
+      .result-content.is-entering {
+        transition: none;
+      }
+
+      .skeleton-block::after {
+        animation: none;
+      }
+
+      .ai-marker,
+      .ai-marker__art,
+      .ai-marker__star,
+      .ai-marker__ring {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    /* 双栏布局下两栏各自滚动，滚轮只作用于鼠标所在的栏；窄屏仍按整页滚动 */
+    @media (min-width: 941px) {
+      html,
+      body {
+        overflow: hidden;
+      }
+
+      .panel--input,
+      .panel--result {
+        max-height: calc(100vh - 132px);
+        max-height: calc(100dvh - 132px);
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-color: var(--scrollbar) transparent;
+        scrollbar-width: thin;
+      }
+
+      .panel--input {
+        position: static;
+      }
+
+      .panel--input.has-scroll-fade-top,
+      .panel--result.has-scroll-fade-top {
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 48px);
+        mask-image: linear-gradient(to bottom, transparent 0, black 48px);
+      }
+
+      .panel--input.has-scroll-fade-bottom,
+      .panel--result.has-scroll-fade-bottom {
+        -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
+        mask-image: linear-gradient(to bottom, black calc(100% - 48px), transparent 100%);
+      }
+
+      .panel--input.has-scroll-fade-top.has-scroll-fade-bottom,
+      .panel--result.has-scroll-fade-top.has-scroll-fade-bottom {
+        -webkit-mask-image: linear-gradient(to bottom, transparent 0, black 48px, black calc(100% - 48px), transparent 100%);
+        mask-image: linear-gradient(to bottom, transparent 0, black 48px, black calc(100% - 48px), transparent 100%);
+      }
+    }
+
+    @media (max-width: 940px) {
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+      }
+
+      .column-resizer {
+        display: none;
+      }
+
+      .panel--input {
+        position: static;
+      }
+
+      .empty-state {
+        min-height: 380px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .topbar__inner {
+        padding: 0 16px;
+      }
+
+      .topbar__context {
+        display: none;
+      }
+
+      .brand__sub {
+        display: none;
+      }
+
+      .workspace {
+        gap: 14px;
+        padding: 16px 14px 32px;
+      }
+
+      .panel--input,
+      .panel--result {
+        padding: 18px 16px;
+      }
+
+      .panel-title {
+        font-size: 20px;
+      }
+
+      .result-head {
+        gap: 13px;
+      }
+
+      .status-tag {
+        min-height: 32px;
+      }
+
+      .empty-state {
+        min-height: 350px;
+        padding: 30px 8px 26px;
+      }
+
+      .section-head {
+        align-items: flex-start;
+      }
+
+      .diagnosis-block {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+        padding: 13px 14px;
+      }
+
+      .diagnosis-body {
+        font-size: 13px;
+      }
+
+      .testcase-fields {
+        padding: 2px 12px;
+      }
+
+      .testcase-top {
+        padding: 8px 12px;
+      }
+
+      .testcase-field {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+        padding: 8px 0 9px;
+      }
+
+      .testcase-field dt {
+        line-height: 1.5;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .topbar__inner {
+        min-height: 56px;
+      }
+
+      .mode-badge {
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+
+      .status-group {
+        width: 100%;
+      }
+
+      .status-tag {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+
+      .form-note {
+        display: block;
+      }
+
+      .form-note kbd {
+        display: inline-block;
+        margin-top: 3px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .result-title-group {
+        width: 100%;
+      }
+
+      .thinking-progress {
+        flex: 1 1 100%;
+        width: 100%;
+      }
+
+      .result-head.is-ai-docked .thinking-progress {
+        margin-left: 0;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .theme-control {
+        gap: 0;
+      }
+
+      .theme-control__label {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__inner">
+      <div class="brand">
+        <span class="brand__mark" aria-hidden="true">&gt;_</span>
+        <h1 class="brand__name">代码诊断台</h1>
+        <div class="theme-control" role="group" aria-label="主题切换">
+          <span class="theme-control__label" data-theme-label="light">浅色</span>
+          <label class="theme-switch" title="切换浅色 / 深色主题" for="themeSwitch">
+            <input type="checkbox" id="themeSwitch" role="switch" aria-label="切换为深色主题">
+            <span class="theme-switch__track" aria-hidden="true">
+              <span class="theme-switch__thumb"></span>
+            </span>
+          </label>
+          <span class="theme-control__label" data-theme-label="dark">深色</span>
+        </div>
+        <span class="brand__sub">本地演示</span>
+      </div>
+      <div class="topbar__right">
+        <span class="topbar__context">纯静态 · 无需联网</span>
+        <span class="mode-badge">
+          <span class="mode-badge__dot" aria-hidden="true"></span>
+          假数据模式
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <section class="panel panel--input" id="inputPanel" aria-labelledby="input-title">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">INPUT / 01</p>
+          <h2 class="panel-title" id="input-title">提交代码</h2>
+        </div>
+      </div>
+      <p class="panel-desc">填写代码和预期输出，生成本地演示诊断。</p>
+
+      <form id="diagnosisForm" novalidate>
+        <div class="form-field">
+          <div class="field-heading">
+            <label class="field-label" for="codeInput">代码</label>
+            <span class="field-aside" id="lineCount">5 行</span>
+          </div>
+          <div class="editor" id="editorFrame">
+            <div class="editor__bar">
+              <span class="editor__file">
+                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path d="M4 1.75h5.25L12.75 5v9.25H4a.75.75 0 0 1-.75-.75V2.5A.75.75 0 0 1 4 1.75Z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                  <path d="M9 1.9V5.25h3.5" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                </svg>
+                <button class="editor__filename" id="editorFilename" type="button" title="点击打开 .py / .txt 文件">untitled.py</button>
+                <span class="editor__dirty" id="editorDirtyIndicator" hidden title="有未保存的修改" aria-hidden="true"></span>
+              </span>
+              <span class="editor__tools">
+                <span class="editor__lang">Python</span>
+                <button class="editor__action editor__save" id="saveFileBtn" type="button" title="保存代码（Ctrl / ⌘ + S）；另存为（Ctrl / ⌘ + Shift + S）">保存</button>
+                <button class="editor__expand" id="editorExpandBtn" type="button" aria-expanded="false" title="浮动打开 / 收起编辑器（Esc）">展开</button>
+              </span>
+            </div>
+            <p class="editor__local-copy" id="editorLocalCopyHint" hidden>本地副本（浏览器不支持原地保存）</p>
+            <div class="editor__body">
+              <div class="editor__error-line" id="errorLineHighlight" aria-hidden="true" hidden></div>
+              <div class="editor__gutter" id="lineNumbers" aria-hidden="true"></div>
+              <textarea class="editor__input" id="codeInput" name="code" rows="8" aria-required="true" aria-describedby="codeHint codeError" autocomplete="off" autocapitalize="off" spellcheck="false">def get_third(items):
+    return items[2]
+
+data = [1, 2]
+print(get_third(data))</textarea>
+            </div>
+            <span class="editor__resize-handle" id="editorResizeHandle" aria-hidden="true"></span>
+          </div>
+          <input id="fileInput" type="file" accept=".py,.txt,text/x-python,text/plain" hidden>
+          <p class="field-hint" id="codeHint">可以直接粘贴异常代码或完整的 traceback。</p>
+          <p class="field-error" id="codeError" role="alert" hidden>请先输入要诊断的代码。</p>
+        </div>
+
+        <div class="form-field">
+          <label class="field-label" for="expectedOutput">预期输出 <span class="optional">可选</span></label>
+          <textarea class="text-input" id="expectedOutput" name="expectedOutput" rows="2" placeholder="可选，例如 90.0" autocomplete="off" spellcheck="false"></textarea>
+        </div>
+
+        <label class="rag-option" for="ragToggle">
+          <input type="checkbox" id="ragToggle" name="rag" checked>
+          <span class="rag-option__text">
+            <span class="rag-option__label">是否启用检索增强(RAG)</span>
+            <span class="rag-option__hint">关联相似错误条目，作为诊断参考。</span>
+          </span>
+        </label>
+
+        <button class="diagnose-btn" id="diagnoseBtn" type="submit">
+          <span class="diagnose-btn__prompt" id="diagnosePrompt" aria-hidden="true">&gt;_</span>
+          <span class="spinner" id="diagnoseSpinner" aria-hidden="true" hidden></span>
+          <span id="diagnoseLabel">开始诊断</span>
+        </button>
+        <p class="form-note">
+          <span>仅在本机浏览器中演示，不会上传代码</span>
+          <span><kbd>Ctrl / ⌘ + Enter</kbd></span>
+        </p>
+      </form>
+    </section>
+
+    <div class="column-resizer" id="columnResizer" role="separator" aria-orientation="vertical" aria-label="调整左右栏宽度" aria-valuemin="21" aria-valuemax="69" aria-valuenow="29" aria-valuetext="左栏宽度 29%" tabindex="0" title="拖动调整左右栏宽度">
+      <span class="column-resizer__grip" aria-hidden="true"></span>
+    </div>
+
+    <section class="panel panel--result" id="resultPanel" aria-labelledby="result-title" aria-busy="false">
+      <div class="result-head">
+        <div class="result-title-group">
+          <p class="eyebrow">OUTPUT / 02</p>
+          <div class="result-title-row">
+            <h2 class="panel-title" id="result-title">诊断结果</h2>
+            <div class="thinking-progress" id="thinkingProgress" role="progressbar" aria-label="AI 诊断进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="分析中…" hidden>
+              <span class="thinking-progress__label" id="thinkingProgressLabel">分析中…</span>
+              <div class="thinking-progress__track">
+                <div class="thinking-progress__fill" id="thinkingProgressFill"></div>
+              </div>
+              <span class="thinking-progress__percent" id="thinkingProgressPercent" aria-hidden="true">20%</span>
+            </div>
+          </div>
+        </div>
+        <div class="status-group" role="group" aria-label="运行状态与诊断操作">
+          <span class="status-tag status-tag--error" id="errorTypeTag" hidden>
+            <span class="status-tag__key">错误类型</span>
+            <code class="status-tag__value" id="errorTypeValue"></code>
+          </span>
+          <span class="status-tag status-tag--run" id="runStatusTag" hidden>
+            <span class="status-tag__value" id="runStatusValue"></span>
+          </span>
+          <button class="result-close" id="resultCloseBtn" type="button" aria-label="关闭当前诊断结果" title="关闭当前诊断结果" hidden>×</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="emptyState">
+        <div class="empty-terminal" aria-hidden="true">
+          <div class="empty-terminal__bar">
+            <span class="empty-terminal__dot"></span>
+            <span class="empty-terminal__dot"></span>
+            <span class="empty-terminal__dot"></span>
+            <span class="empty-terminal__name">diagnosis</span>
+          </div>
+          <div class="empty-terminal__body">
+            <p class="empty-terminal__line"><span class="empty-terminal__prompt">$</span>diagnose untitled.py</p>
+            <p class="empty-terminal__line empty-terminal__comment"># 等待提交代码，结果将在这里输出</p>
+          </div>
+        </div>
+        <p class="empty-title">等待诊断</p>
+        <p class="empty-copy">在左侧填写代码并点击“开始诊断”。<br>这里会展示四段式诊断结论、检索命中与测试用例。</p>
+      </div>
+
+      <div class="result-skeleton" id="resultSkeleton" aria-hidden="true" hidden>
+        <section class="skeleton-section">
+          <div class="skeleton-error-meta">
+            <span class="skeleton-error-title">报错行代码</span>
+            <span class="skeleton-block skeleton-block--pill"></span>
+          </div>
+          <div class="skeleton-glass skeleton-error-card">
+            <span class="skeleton-block skeleton-block--long"></span>
+            <span class="skeleton-block skeleton-block--short"></span>
+          </div>
+        </section>
+
+        <section class="skeleton-section">
+          <div class="section-head">
+            <h3 class="section-title">
+              <span class="section-index" aria-hidden="true">01</span>
+              诊断结论
+            </h3>
+            <span class="skeleton-block skeleton-block--meta"></span>
+          </div>
+          <div class="skeleton-glass skeleton-diagnosis">
+            <div class="skeleton-diagnosis__row">
+              <span class="skeleton-block skeleton-block--label"></span>
+              <div class="skeleton-lines">
+                <span class="skeleton-block skeleton-block--long"></span>
+                <span class="skeleton-block skeleton-block--medium"></span>
+                <span class="skeleton-block skeleton-block--short"></span>
+              </div>
+            </div>
+            <div class="skeleton-diagnosis__row">
+              <span class="skeleton-block skeleton-block--label"></span>
+              <div class="skeleton-lines">
+                <span class="skeleton-block skeleton-block--full"></span>
+                <span class="skeleton-block skeleton-block--short"></span>
+              </div>
+            </div>
+            <div class="skeleton-diagnosis__row">
+              <span class="skeleton-block skeleton-block--label"></span>
+              <div class="skeleton-lines">
+                <span class="skeleton-block skeleton-block--long"></span>
+                <span class="skeleton-block skeleton-block--medium"></span>
+              </div>
+            </div>
+            <div class="skeleton-diagnosis__row">
+              <span class="skeleton-block skeleton-block--label"></span>
+              <div class="skeleton-lines">
+                <span class="skeleton-block skeleton-block--full"></span>
+                <span class="skeleton-block skeleton-block--medium"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="skeleton-section">
+          <div class="section-head">
+            <h3 class="section-title">
+              <span class="section-index" aria-hidden="true">02</span>
+              检索命中
+            </h3>
+            <span class="skeleton-block skeleton-block--meta"></span>
+          </div>
+          <div class="skeleton-glass skeleton-retrieval">
+            <span class="skeleton-block skeleton-chip--wide"></span>
+            <span class="skeleton-block skeleton-chip--short"></span>
+            <span class="skeleton-block skeleton-chip--medium"></span>
+          </div>
+        </section>
+
+        <section class="skeleton-section">
+          <div class="section-head">
+            <h3 class="section-title">
+              <span class="section-index" aria-hidden="true">03</span>
+              测试用例
+            </h3>
+            <span class="skeleton-block skeleton-block--meta"></span>
+          </div>
+          <div class="skeleton-testcases">
+            <div class="skeleton-glass skeleton-testcase">
+              <div class="skeleton-testcase__top">
+                <span class="skeleton-block skeleton-block--index"></span>
+                <span class="skeleton-block skeleton-block--test-input"></span>
+              </div>
+              <div class="skeleton-testcase__fields">
+                <div class="skeleton-testcase__field">
+                  <span class="skeleton-block skeleton-block--label"></span>
+                  <span class="skeleton-block skeleton-block--medium"></span>
+                </div>
+                <div class="skeleton-testcase__field">
+                  <span class="skeleton-block skeleton-block--label"></span>
+                  <span class="skeleton-block skeleton-block--long"></span>
+                </div>
+              </div>
+            </div>
+            <div class="skeleton-glass skeleton-testcase">
+              <div class="skeleton-testcase__top">
+                <span class="skeleton-block skeleton-block--index"></span>
+                <span class="skeleton-block skeleton-block--test-input"></span>
+              </div>
+              <div class="skeleton-testcase__fields">
+                <div class="skeleton-testcase__field">
+                  <span class="skeleton-block skeleton-block--label"></span>
+                  <span class="skeleton-block skeleton-block--short"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="result-content" id="resultContent" hidden>
+        <section class="error-line-block" id="errorLineBlock" aria-labelledby="errorLineTitle" hidden>
+          <div class="error-line-block__meta">
+            <h3 class="error-line-block__title" id="errorLineTitle">报错行代码</h3>
+            <span class="error-line-block__line" id="errorLineLabel"></span>
+          </div>
+          <code class="error-line-block__code" id="errorLineCode"></code>
+        </section>
+
+        <section class="result-section" aria-labelledby="diagnosisTitle">
+          <div class="section-head">
+            <h3 class="section-title" id="diagnosisTitle">
+              <span class="section-index" aria-hidden="true">01</span>
+              诊断结论
+            </h3>
+            <span class="section-meta">四段式分析</span>
+          </div>
+          <div class="diagnosis-card" id="diagnosisText"></div>
+        </section>
+
+        <section class="result-section" aria-labelledby="retrievalTitle">
+          <div class="section-head">
+            <h3 class="section-title" id="retrievalTitle">
+              <span class="section-index" aria-hidden="true">02</span>
+              检索命中
+            </h3>
+            <span class="section-meta" id="retrievalMeta">参考知识</span>
+          </div>
+          <div class="retrieval-box">
+            <div class="retrieved-list" id="retrievedIds" role="list" aria-label="参考知识列表"></div>
+            <p class="retrieval-off" id="retrievalOff" hidden>未启用检索增强，本次未返回检索条目。</p>
+          </div>
+        </section>
+
+        <section class="result-section" aria-labelledby="testcaseTitle">
+          <div class="section-head">
+            <h3 class="section-title" id="testcaseTitle">
+              <span class="section-index" aria-hidden="true">03</span>
+              测试用例
+            </h3>
+            <span class="section-meta" id="testcaseCount">0 条用例</span>
+          </div>
+          <ol class="testcase-list" id="testcaseList"></ol>
+        </section>
+      </div>
+
+      <div class="ai-marker is-idle" id="aiMarker" role="img" aria-label="AI 诊断标识" data-state="idle">
+        <span class="ai-marker__ring" aria-hidden="true"></span>
+        <svg class="ai-marker__art" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="aiMarkerMainFill" x1="26" y1="14" x2="100" y2="116" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-hover" offset="0" stop-opacity="0.93"></stop>
+              <stop class="ai-marker__stop-accent" offset="0.54" stop-opacity="1"></stop>
+              <stop class="ai-marker__stop-glass" offset="1" stop-opacity="0.9"></stop>
+            </linearGradient>
+            <linearGradient id="aiMarkerMainRim" x1="22" y1="12" x2="102" y2="110" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-edge" offset="0" stop-opacity="0.95"></stop>
+              <stop class="ai-marker__stop-edge" offset="0.45" stop-opacity="0.3"></stop>
+              <stop class="ai-marker__stop-edge" offset="1" stop-opacity="0.7"></stop>
+            </linearGradient>
+            <linearGradient id="aiMarkerMainSheen" x1="22" y1="10" x2="82" y2="96" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-edge" offset="0" stop-opacity="0.7"></stop>
+              <stop class="ai-marker__stop-edge" offset="0.45" stop-opacity="0.08"></stop>
+              <stop class="ai-marker__stop-edge" offset="1" stop-opacity="0"></stop>
+            </linearGradient>
+            <linearGradient id="aiMarkerSubFill" x1="86" y1="8" x2="114" y2="40" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-hover" offset="0" stop-opacity="0.95"></stop>
+              <stop class="ai-marker__stop-accent" offset="0.6" stop-opacity="1"></stop>
+              <stop class="ai-marker__stop-glass" offset="1" stop-opacity="0.9"></stop>
+            </linearGradient>
+            <linearGradient id="aiMarkerSubRim" x1="86" y1="8" x2="114" y2="40" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-edge" offset="0" stop-opacity="0.95"></stop>
+              <stop class="ai-marker__stop-edge" offset="0.6" stop-opacity="0.28"></stop>
+              <stop class="ai-marker__stop-edge" offset="1" stop-opacity="0.7"></stop>
+            </linearGradient>
+            <linearGradient id="aiMarkerSubSheen" x1="88" y1="8" x2="108" y2="32" gradientUnits="userSpaceOnUse">
+              <stop class="ai-marker__stop-edge" offset="0" stop-opacity="0.8"></stop>
+              <stop class="ai-marker__stop-edge" offset="0.55" stop-opacity="0.06"></stop>
+              <stop class="ai-marker__stop-edge" offset="1" stop-opacity="0"></stop>
+            </linearGradient>
+          </defs>
+          <g class="ai-marker__star ai-marker__star--main">
+            <path class="ai-marker__star-rim" d="M58 18 C62.8 51.6 72.4 61.2 106 66 C72.4 70.8 62.8 80.4 58 114 C53.2 80.4 43.6 70.8 10 66 C43.6 61.2 53.2 51.6 58 18 Z" fill="url(#aiMarkerMainFill)" stroke="url(#aiMarkerMainRim)" stroke-width="1.4" stroke-linejoin="round"></path>
+            <path class="ai-marker__star-sheen" d="M58 18 C62.8 51.6 72.4 61.2 106 66 C72.4 70.8 62.8 80.4 58 114 C53.2 80.4 43.6 70.8 10 66 C43.6 61.2 53.2 51.6 58 18 Z" fill="url(#aiMarkerMainSheen)"></path>
+          </g>
+          <g class="ai-marker__star ai-marker__star--sub">
+            <path class="ai-marker__star-rim" d="M100 8.5 C101.55 19.35 104.65 22.45 115.5 24 C104.65 25.55 101.55 28.65 100 39.5 C98.45 28.65 95.35 25.55 84.5 24 C95.35 22.45 98.45 19.35 100 8.5 Z" fill="url(#aiMarkerSubFill)" stroke="url(#aiMarkerSubRim)" stroke-width="0.9" stroke-linejoin="round"></path>
+            <path class="ai-marker__star-sheen" d="M100 8.5 C101.55 19.35 104.65 22.45 115.5 24 C104.65 25.55 101.55 28.65 100 39.5 C98.45 28.65 95.35 25.55 84.5 24 C95.35 22.45 98.45 19.35 100 8.5 Z" fill="url(#aiMarkerSubSheen)"></path>
+          </g>
+        </svg>
+      </div>
+
+      <p class="demo-note">
+        <span class="demo-note__mark" aria-hidden="true">i</span>
+        <span>界面演示：本页结果全部来自内置假数据，不会发起任何网络请求。</span>
+      </p>
+      <p class="sr-only" id="liveStatus" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <!-- 自定义组件消息桥：对应 streamlit-component-lib 的 ready / render / value / height 协议。 -->
+  <script>
+    (function () {
+      "use strict";
+
+      if (!window.parent || window.parent === window) {
+        return;
+      }
+
+      const Streamlit = {
+        API_VERSION: 1,
+        RENDER_EVENT: "streamlit:render",
+        isEmbedded: true,
+        events: new EventTarget(),
+        lastFrameHeight: null,
+        registeredMessageListener: false,
+
+        send(message) {
+          window.parent.postMessage(
+            Object.assign({ isStreamlitMessage: true }, message),
+            "*"
+          );
+        },
+
+        setComponentReady() {
+          if (this.registeredMessageListener) {
+            return;
+          }
+          window.addEventListener("message", (event) => {
+            if (event.source !== window.parent) {
+              return;
+            }
+            const data = event.data;
+            if (!data || data.type !== this.RENDER_EVENT) {
+              return;
+            }
+            this.events.dispatchEvent(
+              new CustomEvent(this.RENDER_EVENT, {
+                detail: {
+                  args: data.args || {},
+                  disabled: Boolean(data.disabled),
+                  theme: data.theme
+                }
+              })
+            );
+          });
+          this.registeredMessageListener = true;
+          this.send({
+            type: "streamlit:componentReady",
+            apiVersion: this.API_VERSION
+          });
+        },
+
+        setComponentValue(value) {
+          this.send({
+            type: "streamlit:setComponentValue",
+            value,
+            dataType: "json"
+          });
+        },
+
+        setFrameHeight(height) {
+          if (height === undefined) {
+            height = document.body.scrollHeight;
+          }
+          if (height === this.lastFrameHeight) {
+            return;
+          }
+          this.lastFrameHeight = height;
+          this.send({ type: "streamlit:setFrameHeight", height });
+        }
+      };
+
+      window.Streamlit = Streamlit;
+    })();
+  </script>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const DIAGNOSIS_DELAY = 1000;
+
+      // 直接打开 index.html 时的静态演示数据；Streamlit 模式等待后端回传结果。
+      const FAKE_RESULT = {
+        category: "exception",
+        error_type: "IndexError",
+        error_line: 2, // 仅静态演示用；Streamlit 模式使用后端的 error_line
+        diagnosis: [
+          "【报错类型】",
+          "IndexError：列表索引越界（list index out of range）。",
+          "",
+          "【根因定位】",
+          "get_third(items) 固定访问索引 2，也就是列表的第 3 个元素；但 data = [1, 2] 只有 2 个元素，有效索引仅为 0、1，因此调用 get_third(data) 时会触发 IndexError。",
+          "",
+          "【排查思路】",
+          "1. 打印或检查 len(data)，确认传入 get_third 的列表长度。",
+          "2. 核对数据来源：业务上是否本应提供第 3 个元素？若是，先补齐数据。",
+          "3. 若列表长度不固定，访问 items[2] 前应先判断 len(items) >= 3。",
+          "",
+          "【修改方向】",
+          "• 数据必须包含至少 3 个元素：修正调用方数据，并增加入参长度校验。",
+          "• 长度不固定：先判断长度，不足 3 个时返回明确提示或抛出 ValueError，再进行索引访问。"
+        ].join("\n"),
+        retrieved_ids: ["py-index-001", "py-index-002"],
+        testcases: [
+          {
+            input: "data = [1, 2, 3]\nprint(get_third(data))",
+            expected: "3",
+            purpose: "验证恰好 3 个元素时，能够正常返回索引 2 对应的元素。"
+          },
+          {
+            input: "data = [1, 2]\nprint(get_third(data))",
+            expected: "ValueError: get_third 需要至少 3 个元素",
+            purpose: "覆盖当前越界场景，验证修复后给出明确、可定位的错误提示。"
+          },
+          {
+            input: "data = [10, 20, 30, 40]\nprint(get_third(data))",
+            expected: "30",
+            purpose: "验证列表多于 3 个元素时，仍返回第 3 个元素，原有行为不变。"
+          }
+        ]
+      };
+
+      const form = document.getElementById("diagnosisForm");
+      const codeInput = document.getElementById("codeInput");
+      const expectedOutput = document.getElementById("expectedOutput");
+      const ragToggle = document.getElementById("ragToggle");
+      const editorFrame = document.getElementById("editorFrame");
+      const editorExpandBtn = document.getElementById("editorExpandBtn");
+      const editorBar = editorFrame.querySelector(".editor__bar");
+      const editorBody = editorFrame.querySelector(".editor__body");
+      const editorResizeHandle = document.getElementById("editorResizeHandle");
+      const editorFilename = document.getElementById("editorFilename");
+      const editorDirtyIndicator = document.getElementById("editorDirtyIndicator");
+      const editorLocalCopyHint = document.getElementById("editorLocalCopyHint");
+      const saveFileBtn = document.getElementById("saveFileBtn");
+      const fileInput = document.getElementById("fileInput");
+      const lineCount = document.getElementById("lineCount");
+      const lineNumbers = document.getElementById("lineNumbers");
+      const errorLineHighlight = document.getElementById("errorLineHighlight");
+      const codeHint = document.getElementById("codeHint");
+      const codeError = document.getElementById("codeError");
+      const diagnoseBtn = document.getElementById("diagnoseBtn");
+      const diagnosePrompt = document.getElementById("diagnosePrompt");
+      const diagnoseSpinner = document.getElementById("diagnoseSpinner");
+      const diagnoseLabel = document.getElementById("diagnoseLabel");
+      const thinkingProgress = document.getElementById("thinkingProgress");
+      const thinkingProgressLabel = document.getElementById("thinkingProgressLabel");
+      const thinkingProgressPercent = document.getElementById("thinkingProgressPercent");
+      const thinkingProgressFill = document.getElementById("thinkingProgressFill");
+      const resultPanel = document.getElementById("resultPanel");
+      const emptyState = document.getElementById("emptyState");
+      const resultSkeleton = document.getElementById("resultSkeleton");
+      const resultContent = document.getElementById("resultContent");
+      const emptyTitleText = emptyState.querySelector(".empty-title");
+      const emptyCopyText = emptyState.querySelector(".empty-copy");
+      const resultHead = resultPanel.querySelector(".result-head");
+      const resultTitle = document.getElementById("result-title");
+      const resultCloseBtn = document.getElementById("resultCloseBtn");
+      const aiMarker = document.getElementById("aiMarker");
+      const errorTypeTag = document.getElementById("errorTypeTag");
+      const errorTypeValue = document.getElementById("errorTypeValue");
+      const runStatusTag = document.getElementById("runStatusTag");
+      const runStatusValue = document.getElementById("runStatusValue");
+      const diagnosisText = document.getElementById("diagnosisText");
+      const errorLineBlock = document.getElementById("errorLineBlock");
+      const errorLineLabel = document.getElementById("errorLineLabel");
+      const errorLineCode = document.getElementById("errorLineCode");
+      const retrievedIds = document.getElementById("retrievedIds");
+      const retrievalOff = document.getElementById("retrievalOff");
+      const retrievalMeta = document.getElementById("retrievalMeta");
+      const retrievalSection = document.getElementById("retrievalTitle").closest(".result-section");
+      const testcaseList = document.getElementById("testcaseList");
+      const testcaseCount = document.getElementById("testcaseCount");
+      const testcaseSection = document.getElementById("testcaseTitle").closest(".result-section");
+      const liveStatus = document.getElementById("liveStatus");
+      const workspace = document.getElementById("workspace");
+      const inputPanel = document.getElementById("inputPanel");
+      const columnResizer = document.getElementById("columnResizer");
+      const themeSwitch = document.getElementById("themeSwitch");
+      const root = document.documentElement;
+
+      const IDLE_LABEL = diagnoseLabel.textContent;
+      const CODE_LINE_HEIGHT = parseFloat(getComputedStyle(codeInput).lineHeight) || 22;
+      const CODE_PADDING_TOP = parseFloat(getComputedStyle(codeInput).paddingTop) || 13;
+      const EDITOR_MODAL_SIZE_KEY = "codeEditorModalSize";
+      const EDITOR_MODAL_MIN_WIDTH = 420;
+      const EDITOR_MODAL_MIN_HEIGHT = 280;
+      const EDITOR_MODAL_VIEWPORT_GAP = 8;
+      const DEFAULT_FILENAME = "untitled.py";
+      const CAN_USE_OPEN_FILE_PICKER = typeof window.showOpenFilePicker === "function";
+      const CAN_USE_SAVE_FILE_PICKER = typeof window.showSaveFilePicker === "function";
+      const SUPPORTS_FILE_SYSTEM_ACCESS =
+        CAN_USE_OPEN_FILE_PICKER && CAN_USE_SAVE_FILE_PICKER;
+      const LOCAL_COPY_NOTE = "本地副本（浏览器不支持原地保存）";
+      const SAVE_BUTTON_LABEL = SUPPORTS_FILE_SYSTEM_ACCESS ? "保存" : "下载";
+      const SAVE_BUTTON_TITLE = SUPPORTS_FILE_SYSTEM_ACCESS
+        ? "保存代码（Ctrl / ⌘ + S）；另存为（Ctrl / ⌘ + Shift + S）"
+        : "浏览器不支持原地保存；点击或按 Ctrl / ⌘ + S 将下载代码文件";
+      const SAVE_BUTTON_BUSY_LABEL = SUPPORTS_FILE_SYSTEM_ACCESS ? "保存中…" : "下载中…";
+      const SAVE_BUTTON_ERROR_LABEL = SUPPORTS_FILE_SYSTEM_ACCESS ? "保存失败" : "下载失败";
+      const SAVE_ERROR_TEXT = SUPPORTS_FILE_SYSTEM_ACCESS
+        ? "保存失败，请重试。"
+        : "下载失败，请重试。";
+      const SAVE_FEEDBACK_MS = 1700;
+      const AI_MARKER_DOCK_SCALE = 0.21;
+      const AI_MARKER_DOCK_GAP = 10;
+      const DIAGNOSIS_CODE_FENCE_PATTERN = /^\s*```\s*(?:python)?\s*$/i;
+      const BACKEND_DIAGNOSIS_TIMEOUT_MS = 60000;
+      const THINKING_PROGRESS_FAST_MS = 800;
+      const THINKING_PROGRESS_MID_MS = 2500;
+      const THINKING_PROGRESS_COMPLETE_HOLD_MS = 150;
+      const THINKING_PROGRESS_FADE_MS = 50;
+      const THINKING_PROGRESS_AFTER_HIDE_MS = 10;
+      const THINKING_PROGRESS_COMPLETE_LOW_MS = 430;
+      const THINKING_PROGRESS_COMPLETE_HIGH_MS = 330;
+      const RESULT_SKELETON_MIN_MS = 160;
+      const RESULT_SKELETON_FADE_MS = 160;
+      const RESULT_CONTENT_FADE_MS = 200;
+      const RETRIEVAL_DISABLED_TEXT = "未启用检索增强，本次未返回检索条目。";
+      const RETRIEVAL_EMPTY_TEXT = "未命中参考资料，本次没有可参考的条目。";
+      const EMPTY_TITLE_TEXT = emptyTitleText.textContent;
+      const EMPTY_COPY_HTML = emptyCopyText.innerHTML;
+      const streamlitHost = Boolean(
+        window.Streamlit &&
+        window.Streamlit.isEmbedded &&
+        typeof window.Streamlit.setComponentValue === "function"
+      );
+      const streamlit = streamlitHost ? window.Streamlit : null;
+      let isLoading = false;
+      let hasRenderedResult = false;
+      let currentResult = null;
+      let pendingDiagnosis = null;
+      let streamlitHasRendered = false;
+      let streamlitFrameFrame = null;
+      let streamlitFrameObserver = null;
+      // 当前诊断的报错行号；Streamlit 模式由接口返回值设置。
+      let errorLine = null;
+      const compactLayout = window.matchMedia("(max-width: 940px)");
+      const MIN_LEFT_WIDTH = 280;
+      const MIN_RIGHT_WIDTH = 420;
+      const DEFAULT_LEFT_WIDTH = 390;
+      let preferredLeftRatio = null;
+      let hasCustomLeftWidth = false;
+      let dragState = null;
+      let dragFrame = null;
+      let resizeFrame = null;
+      let scrollFadeFrame = null;
+      let editorModalPointer = null;
+      let editorModalPointerFrame = null;
+      let editorModalClampFrame = null;
+      let lastWorkspaceWidth = 0;
+      let currentFilename = editorFilename.textContent.trim() || DEFAULT_FILENAME;
+      let currentFileHandle = null;
+      let lastSavedCode = codeInput.value;
+      let isCodeDirty = false;
+      let diagnosisTimer = null;
+      let saveFeedbackTimer = null;
+      let isSavingCode = false;
+      let editorMirror = null;
+      let mirrorResizeObserver = null;
+      let aiMarkerState = "idle";
+      let aiMarkerLayoutFrame = null;
+      let thinkingProgressFrame = null;
+      let thinkingProgressStart = 0;
+      let thinkingProgressValue = 0;
+      let thinkingProgressActive = false;
+      let thinkingProgressHoldTimer = null;
+      let thinkingProgressHideTimer = null;
+      let thinkingProgressCompleting = false;
+      let thinkingProgressCompleteFrom = 0;
+      let thinkingProgressCompleteStart = 0;
+      let thinkingProgressCompleteDuration = 0;
+      let thinkingProgressAfterHideTimer = null;
+      let pendingResultRender = null;
+      let resultSkeletonRevealTimer = null;
+      let resultSkeletonFadeTimer = null;
+      let resultContentCleanupTimer = null;
+
+      function createLineNumbersFragment(lineTotal) {
+        const fragment = document.createDocumentFragment();
+        for (let line = 1; line <= lineTotal; line += 1) {
+          const number = document.createElement("span");
+          number.className = "line-number";
+          number.textContent = String(line);
+          if (line === errorLine) {
+            number.classList.add("is-error-line");
+          }
+          fragment.append(number);
+        }
+        return fragment;
+      }
+
+      function updateLineCount() {
+        const lineTotal = codeInput.value ? codeInput.value.split("\n").length : 0;
+        lineCount.textContent = lineTotal + " 行";
+        lineNumbers.replaceChildren(createLineNumbersFragment(lineTotal));
+        lineNumbers.style.height = codeInput.offsetHeight + "px";
+        lineNumbers.scrollTop = codeInput.scrollTop;
+        updateMirrorLineCount();
+      }
+
+      function positionErrorLineHighlight() {
+        if (errorLine === null || errorLineHighlight.hidden) {
+          return;
+        }
+        const offset =
+          CODE_PADDING_TOP + (errorLine - 1) * CODE_LINE_HEIGHT - codeInput.scrollTop;
+        errorLineHighlight.style.top = offset + "px";
+      }
+
+      function updateMirrorLineCount() {
+        if (!editorMirror) {
+          return;
+        }
+        const mirror = editorMirror;
+        const lineTotal = mirror.codeInput.value
+          ? mirror.codeInput.value.split("\n").length
+          : 0;
+        mirror.lineNumbers.replaceChildren(createLineNumbersFragment(lineTotal));
+        mirror.lineNumbers.style.height = mirror.codeInput.offsetHeight + "px";
+        mirror.lineNumbers.scrollTop = mirror.codeInput.scrollTop;
+        updateMirrorErrorLineHighlight();
+      }
+
+      function updateMirrorErrorLineHighlight() {
+        if (!editorMirror) {
+          return;
+        }
+        const mirror = editorMirror;
+        if (
+          errorLine === null ||
+          errorLine > mirror.codeInput.value.split("\n").length
+        ) {
+          mirror.errorLineHighlight.hidden = true;
+          mirror.errorLineHighlight.style.top = "";
+          return;
+        }
+        mirror.errorLineHighlight.hidden = false;
+        mirror.errorLineHighlight.style.top =
+          CODE_PADDING_TOP +
+          (errorLine - 1) * CODE_LINE_HEIGHT -
+          mirror.codeInput.scrollTop +
+          "px";
+      }
+
+      function syncMirrorCodeValueFromPrimary(options = {}) {
+        if (!editorMirror) {
+          return;
+        }
+        const mirror = editorMirror;
+        const previousTop = mirror.codeInput.scrollTop;
+        const previousLeft = mirror.codeInput.scrollLeft;
+        mirror.codeInput.value = codeInput.value;
+        mirror.codeInput.scrollTop = options.resetScroll ? 0 : previousTop;
+        mirror.codeInput.scrollLeft = options.resetScroll ? 0 : previousLeft;
+      }
+
+      function copyMirrorCodeInputToPrimary() {
+        if (!editorMirror) {
+          return;
+        }
+        const previousTop = codeInput.scrollTop;
+        const previousLeft = codeInput.scrollLeft;
+        codeInput.value = editorMirror.codeInput.value;
+        codeInput.scrollTop = previousTop;
+        codeInput.scrollLeft = previousLeft;
+      }
+
+      function syncMirrorMetadata() {
+        if (!editorMirror) {
+          return;
+        }
+        const mirror = editorMirror;
+        mirror.filename.textContent = currentFilename;
+        mirror.filename.title = editorFilename.title;
+        const label = editorFilename.getAttribute("aria-label");
+        if (label === null) {
+          mirror.filename.removeAttribute("aria-label");
+        } else {
+          mirror.filename.setAttribute("aria-label", label);
+        }
+        if (mirror.localCopyHint) {
+          mirror.localCopyHint.hidden = editorLocalCopyHint.hidden;
+          mirror.localCopyHint.textContent = editorLocalCopyHint.textContent;
+        }
+        mirror.dirtyIndicator.hidden = !isCodeDirty;
+        mirror.root.classList.toggle("has-unsaved-changes", isCodeDirty);
+        mirror.root.dataset.saveState = isCodeDirty ? "dirty" : "saved";
+        const invalid = editorFrame.classList.contains("is-invalid");
+        mirror.root.classList.toggle("is-invalid", invalid);
+        if (invalid) {
+          mirror.codeInput.setAttribute("aria-invalid", "true");
+        } else {
+          mirror.codeInput.removeAttribute("aria-invalid");
+        }
+      }
+
+      function syncMirrorSaveButton() {
+        if (!editorMirror) {
+          return;
+        }
+        const mirrorSaveButton = editorMirror.saveButton;
+        mirrorSaveButton.textContent = saveFileBtn.textContent;
+        mirrorSaveButton.className = saveFileBtn.className;
+        mirrorSaveButton.disabled = saveFileBtn.disabled;
+        if (saveFileBtn.hasAttribute("aria-busy")) {
+          mirrorSaveButton.setAttribute(
+            "aria-busy",
+            saveFileBtn.getAttribute("aria-busy")
+          );
+        } else {
+          mirrorSaveButton.removeAttribute("aria-busy");
+        }
+      }
+
+      // 非模态浮窗：原编辑器作为浮窗，另建一个可编辑镜像留在主界面原位并双向同步。
+      function createEditorMirror() {
+        if (editorMirror) {
+          return;
+        }
+        const root = editorFrame.cloneNode(true);
+        root.removeAttribute("id");
+        root.style.removeProperty("left");
+        root.style.removeProperty("top");
+        root.style.removeProperty("width");
+        root.style.removeProperty("height");
+        root.classList.remove("is-expanded", "is-moving", "is-resizing");
+        root.classList.add("editor--mirror");
+        root.querySelectorAll("[id]").forEach((element) => {
+          element.removeAttribute("id");
+        });
+
+        const mirrorInput = root.querySelector(".editor__input");
+        mirrorInput.removeAttribute("name");
+        mirrorInput.setAttribute("aria-label", "代码（主界面）");
+        const mirrorHandle = root.querySelector(".editor__resize-handle");
+        if (mirrorHandle) {
+          mirrorHandle.remove();
+        }
+
+        editorFrame.parentNode.insertBefore(root, editorFrame);
+        editorMirror = {
+          root,
+          codeInput: mirrorInput,
+          lineNumbers: root.querySelector(".editor__gutter"),
+          errorLineHighlight: root.querySelector(".editor__error-line"),
+          filename: root.querySelector(".editor__filename"),
+          dirtyIndicator: root.querySelector(".editor__dirty"),
+          localCopyHint: root.querySelector(".editor__local-copy"),
+          saveButton: root.querySelector(".editor__save"),
+          expandButton: root.querySelector(".editor__expand"),
+          bar: root.querySelector(".editor__bar")
+        };
+
+        syncMirrorCodeValueFromPrimary({ resetScroll: true });
+        mirrorInput.addEventListener("input", handleMirrorCodeInput);
+        mirrorInput.addEventListener("keydown", handleMirrorCodeInputKeydown);
+        mirrorInput.addEventListener("scroll", handleMirrorCodeScroll);
+        editorMirror.filename.addEventListener("click", () => {
+          void openCodeFile();
+        });
+        editorMirror.saveButton.addEventListener("click", () => {
+          void saveCurrentCode();
+        });
+        editorMirror.expandButton.addEventListener("click", () => {
+          setEditorExpanded(false);
+        });
+
+        if ("ResizeObserver" in window) {
+          mirrorResizeObserver = new ResizeObserver(() => {
+            if (editorMirror) {
+              updateMirrorLineCount();
+            }
+          });
+          mirrorResizeObserver.observe(mirrorInput);
+        }
+        updateMirrorLineCount();
+        syncMirrorMetadata();
+        syncMirrorSaveButton();
+      }
+
+      function destroyEditorMirror() {
+        if (!editorMirror) {
+          return;
+        }
+        if (mirrorResizeObserver) {
+          mirrorResizeObserver.disconnect();
+          mirrorResizeObserver = null;
+        }
+        editorMirror.root.remove();
+        editorMirror = null;
+      }
+
+      function handleMirrorCodeInput() {
+        if (!editorMirror) {
+          return;
+        }
+        copyMirrorCodeInputToPrimary();
+        handleCodeEditedByUser();
+        if (!codeInput.value.trim()) {
+          return;
+        }
+        if (!codeError.hidden) {
+          clearCodeError();
+        }
+      }
+
+      function handleMirrorCodeInputKeydown(event) {
+        if (
+          editorMirror &&
+          event.key === "Tab" &&
+          !event.shiftKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          editorMirror.codeInput.setRangeText(
+            "    ",
+            editorMirror.codeInput.selectionStart,
+            editorMirror.codeInput.selectionEnd,
+            "end"
+          );
+          copyMirrorCodeInputToPrimary();
+          handleCodeEditedByUser();
+        }
+      }
+
+      function handleMirrorCodeScroll() {
+        if (!editorMirror) {
+          return;
+        }
+        editorMirror.lineNumbers.scrollTop = editorMirror.codeInput.scrollTop;
+        updateMirrorErrorLineHighlight();
+      }
+
+      // 弹窗尺寸变化后，以 textarea 的实际高度和滚动位置重新同步行号与高亮。
+      function syncEditorModalLayout() {
+        lineNumbers.style.height = codeInput.offsetHeight + "px";
+        lineNumbers.scrollTop = codeInput.scrollTop;
+        positionErrorLineHighlight();
+        updateLineCount();
+      }
+
+      function syncCodeEditorScroll() {
+        lineNumbers.scrollTop = codeInput.scrollTop;
+      }
+
+      function syncCodeEditorView() {
+        syncCodeEditorScroll();
+        positionErrorLineHighlight();
+      }
+
+      function setCurrentFilename(filename) {
+        const nextName =
+          String(filename || DEFAULT_FILENAME).split(/[\\/]/).pop().trim() ||
+          DEFAULT_FILENAME;
+        currentFilename = nextName;
+        editorFilename.textContent = nextName;
+        editorFilename.title = "点击打开文件：" + nextName;
+        syncMirrorMetadata();
+      }
+
+      function updateCodeDirtyState() {
+        isCodeDirty = codeInput.value !== lastSavedCode;
+        editorDirtyIndicator.hidden = !isCodeDirty;
+        editorFrame.classList.toggle("has-unsaved-changes", isCodeDirty);
+        editorFrame.dataset.saveState = isCodeDirty ? "dirty" : "saved";
+        const capabilitySuffix = SUPPORTS_FILE_SYSTEM_ACCESS
+          ? ""
+          : " · " + LOCAL_COPY_NOTE;
+        editorFilename.title =
+          "点击打开文件：" + currentFilename +
+          (isCodeDirty ? "（有未保存修改）" : "") + capabilitySuffix;
+        editorFilename.setAttribute(
+          "aria-label",
+          "打开文件 " + currentFilename +
+          (isCodeDirty ? "，有未保存修改" : "") + capabilitySuffix
+        );
+        syncMirrorMetadata();
+      }
+
+      // 文件 I/O 适配层。后端接入时可替换这两个函数，或提供 window.__BACKEND__：
+      //   loadCodeFromFile(file) => string | { filename, code }
+      //   saveCodeToFile(filename, code) => void | { filename, method?, handle? }
+      async function loadCodeFromFile(file, backend) {
+        const bridge = backend === undefined ? window.__BACKEND__ : backend;
+        if (bridge && typeof bridge.loadCodeFromFile === "function") {
+          const result = await bridge.loadCodeFromFile(file);
+          if (typeof result === "string") {
+            return { filename: file.name || DEFAULT_FILENAME, code: result };
+          }
+          if (result && typeof result.code === "string") {
+            return {
+              filename: result.filename || file.name || DEFAULT_FILENAME,
+              code: result.code
+            };
+          }
+          throw new Error("loadCodeFromFile 需要返回代码字符串或 { filename, code }");
+        }
+        const code = (await file.text()).replace(/^\uFEFF/, "");
+        return { filename: file.name || DEFAULT_FILENAME, code };
+      }
+
+      async function writeCodeToFileHandle(handle, code) {
+        const writable = await handle.createWritable();
+        await writable.write(code);
+        await writable.close();
+      }
+
+      async function saveCodeToFile(filename, code, backend) {
+        const bridge = backend === undefined ? window.__BACKEND__ : backend;
+        if (bridge && typeof bridge.saveCodeToFile === "function") {
+          const result = await bridge.saveCodeToFile(filename, code);
+          return {
+            filename:
+              typeof result === "string"
+                ? result
+                : (result && result.filename) || filename,
+            method: "backend"
+          };
+        }
+
+        const saveName =
+          String(filename || DEFAULT_FILENAME).split(/[\\/]/).pop().trim() ||
+          DEFAULT_FILENAME;
+        if (SUPPORTS_FILE_SYSTEM_ACCESS) {
+          let handle = null;
+          try {
+            handle = await window.showSaveFilePicker({
+              suggestedName: saveName,
+              excludeAcceptAllOption: true,
+              types: [
+                {
+                  description: "Python 或文本文件",
+                  accept: { "text/plain": [".py", ".txt"] }
+                }
+              ]
+            });
+          } catch (error) {
+            if (error && error.name === "AbortError") {
+              throw error;
+            }
+          }
+          if (handle) {
+            await writeCodeToFileHandle(handle, code);
+            return {
+              filename: handle.name || saveName,
+              method: "file-system",
+              handle
+            };
+          }
+        }
+
+        const blob = new Blob([code], { type: "text/x-python;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = saveName;
+        link.rel = "noopener";
+        link.style.display = "none";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return { filename: saveName, method: "download" };
+      }
+
+      window.loadCodeFromFile = loadCodeFromFile;
+      window.saveCodeToFile = saveCodeToFile;
+
+      function cancelPendingDiagnosis() {
+        if (diagnosisTimer !== null) {
+          window.clearTimeout(diagnosisTimer);
+          diagnosisTimer = null;
+        }
+        if (pendingDiagnosis !== null) {
+          if (pendingDiagnosis.timeoutId !== null) {
+            window.clearTimeout(pendingDiagnosis.timeoutId);
+          }
+          pendingDiagnosis = null;
+        }
+      }
+
+      function showDiagnosisError(message) {
+        stopThinkingProgress();
+        clearResultPresentation();
+        setLoading(false);
+        hasRenderedResult = false;
+        emptyState.hidden = false;
+        emptyState.classList.add("has-diagnosis-error");
+        resultContent.hidden = true;
+        emptyTitleText.textContent = "诊断失败";
+        emptyCopyText.textContent =
+          message || "诊断服务暂时不可用，请稍后重试。";
+        resultPanel.scrollTop = 0;
+        setAiMarkerState("idle");
+        liveStatus.textContent = "诊断失败：" + emptyCopyText.textContent;
+      }
+
+      function resetDiagnosisView(options = {}) {
+        cancelPendingDiagnosis();
+        stopThinkingProgress();
+        clearResultPresentation();
+        setLoading(false);
+        hasRenderedResult = false;
+        currentResult = null;
+        emptyState.hidden = false;
+        emptyState.classList.remove("has-diagnosis-error");
+        emptyTitleText.textContent = EMPTY_TITLE_TEXT;
+        emptyCopyText.innerHTML = EMPTY_COPY_HTML;
+        resultContent.hidden = true;
+        errorTypeValue.textContent = "";
+        errorTypeTag.hidden = true;
+        errorTypeTag.classList.remove("has-value");
+        runStatusTag.hidden = true;
+        runStatusValue.textContent = "";
+        runStatusTag.classList.remove("status-tag--success", "status-tag--neutral");
+        errorLineBlock.hidden = true;
+        errorLineLabel.textContent = "";
+        errorLineCode.textContent = "";
+        diagnosisText.replaceChildren();
+        retrievedIds.replaceChildren();
+        retrievedIds.hidden = false;
+        retrievalSection.hidden = false;
+        retrievalOff.hidden = true;
+        retrievalOff.textContent = RETRIEVAL_DISABLED_TEXT;
+        retrievalMeta.textContent = "参考知识";
+        testcaseList.replaceChildren();
+        testcaseCount.textContent = "0 条用例";
+        testcaseSection.hidden = false;
+        clearErrorLineHighlight();
+        if (!options.preserveEditorLayout) {
+          updateLineCount();
+        }
+        resultPanel.scrollTop = 0;
+        if (options.keepMarkerDocked) {
+          layoutAiMarker();
+        } else {
+          setAiMarkerState("idle");
+        }
+      }
+
+      function handleCodeEditedByUser() {
+        if (hasRenderedResult && !isLoading) {
+          clearErrorLineHighlight();
+          updateLineCount();
+          updateCodeDirtyState();
+          liveStatus.textContent = "代码已修改，诊断结果仍保留。";
+          return;
+        }
+        if (isLoading || emptyState.classList.contains("has-diagnosis-error")) {
+          resetDiagnosisView();
+          liveStatus.textContent = "代码已修改，已返回未诊断状态。";
+        } else {
+          clearErrorLineHighlight();
+          updateLineCount();
+        }
+        updateCodeDirtyState();
+      }
+
+      function closeDiagnosisResult() {
+        const inputScrollTop = inputPanel.scrollTop;
+        const codeScrollTop = codeInput.scrollTop;
+        resetDiagnosisView({ preserveEditorLayout: true });
+        if (inputPanel.scrollTop !== inputScrollTop) {
+          inputPanel.scrollTop = inputScrollTop;
+        }
+        if (codeInput.scrollTop !== codeScrollTop) {
+          codeInput.scrollTop = codeScrollTop;
+        }
+        syncCodeEditorScroll();
+        scheduleScrollFadeUpdate();
+        liveStatus.textContent = "已关闭当前诊断结果。";
+      }
+
+      async function applyLoadedCodeFile(file, fileHandle = null) {
+        try {
+          const result = await window.loadCodeFromFile(file);
+          const code = typeof result === "string" ? result : result && result.code;
+          if (typeof code !== "string") {
+            throw new Error("loadCodeFromFile 未返回代码文本");
+          }
+          const handleName =
+            fileHandle && typeof fileHandle.name === "string"
+              ? fileHandle.name.trim()
+              : "";
+          const filename =
+            handleName ||
+            (result && typeof result.filename === "string"
+              ? result.filename
+              : file.name);
+
+          lastSavedCode = code;
+          codeInput.value = code;
+          setCurrentFilename(filename || DEFAULT_FILENAME);
+          currentFileHandle = fileHandle;
+          codeInput.scrollTop = 0;
+          codeInput.scrollLeft = 0;
+          syncMirrorCodeValueFromPrimary({ resetScroll: true });
+          clearCodeError();
+          if (!hasRenderedResult) {
+            resetDiagnosisView();
+          } else {
+            clearErrorLineHighlight();
+            updateLineCount();
+          }
+          updateCodeDirtyState();
+          if (!isSavingCode) {
+            resetSaveButton();
+          }
+          codeInput.setSelectionRange(0, 0);
+          scheduleScrollFadeUpdate();
+          liveStatus.textContent =
+            "已打开 " + currentFilename + "，共 " +
+            (code ? code.split("\n").length : 0) + " 行。";
+          codeInput.focus();
+        } catch (error) {
+          liveStatus.textContent = "打开文件失败，请重试。";
+        }
+      }
+
+      async function openCodeFile() {
+        if (SUPPORTS_FILE_SYSTEM_ACCESS) {
+          try {
+            const handles = await window.showOpenFilePicker({
+              multiple: false,
+              excludeAcceptAllOption: false,
+              types: [
+                {
+                  description: "Python 或文本文件",
+                  accept: { "text/plain": [".py", ".txt"] }
+                }
+              ]
+            });
+            if (!handles || !handles.length) {
+              return;
+            }
+            const file = await handles[0].getFile();
+            await applyLoadedCodeFile(file, handles[0]);
+          } catch (error) {
+            if (error && error.name === "AbortError") {
+              return;
+            }
+            fileInput.value = "";
+            fileInput.click();
+          }
+          return;
+        }
+        fileInput.value = "";
+        fileInput.click();
+      }
+
+      function resetSaveButton() {
+        if (saveFeedbackTimer !== null) {
+          window.clearTimeout(saveFeedbackTimer);
+          saveFeedbackTimer = null;
+        }
+        saveFileBtn.classList.remove("is-saved", "is-error");
+        saveFileBtn.removeAttribute("aria-busy");
+        saveFileBtn.disabled = false;
+        saveFileBtn.textContent = SAVE_BUTTON_LABEL;
+        saveFileBtn.title = SAVE_BUTTON_TITLE;
+        syncMirrorSaveButton();
+      }
+
+      function applyFileCapabilityUi() {
+        saveFileBtn.textContent = SAVE_BUTTON_LABEL;
+        saveFileBtn.title = SAVE_BUTTON_TITLE;
+        editorLocalCopyHint.hidden = SUPPORTS_FILE_SYSTEM_ACCESS;
+        editorLocalCopyHint.textContent = LOCAL_COPY_NOTE;
+        syncMirrorSaveButton();
+        syncMirrorMetadata();
+      }
+
+      async function saveCurrentCode(options = {}) {
+        if (isSavingCode) {
+          return;
+        }
+        const forceSaveAs = Boolean(options && options.forceSaveAs);
+        isSavingCode = true;
+        const filename = currentFilename;
+        const codeToSave = codeInput.value;
+        if (saveFeedbackTimer !== null) {
+          window.clearTimeout(saveFeedbackTimer);
+          saveFeedbackTimer = null;
+        }
+        saveFileBtn.classList.remove("is-saved", "is-error");
+        saveFileBtn.disabled = true;
+        saveFileBtn.setAttribute("aria-busy", "true");
+        saveFileBtn.textContent = SAVE_BUTTON_BUSY_LABEL;
+        syncMirrorSaveButton();
+
+        try {
+          const backendHasSave =
+            window.__BACKEND__ &&
+            typeof window.__BACKEND__.saveCodeToFile === "function";
+          let result;
+          if (
+            SUPPORTS_FILE_SYSTEM_ACCESS &&
+            !forceSaveAs &&
+            currentFileHandle &&
+            !backendHasSave
+          ) {
+            await writeCodeToFileHandle(currentFileHandle, codeToSave);
+            result = {
+              filename: currentFileHandle.name || currentFilename,
+              method: "file-system",
+              handle: currentFileHandle
+            };
+          } else {
+            result = await window.saveCodeToFile(filename, codeToSave);
+          }
+          const savedName =
+            typeof result === "string"
+              ? result
+              : result && typeof result.filename === "string"
+                ? result.filename
+                : currentFilename;
+          if (result && typeof result === "object" && result.handle) {
+            currentFileHandle = result.handle;
+          }
+          setCurrentFilename(savedName);
+          lastSavedCode = codeToSave;
+          updateCodeDirtyState();
+          saveFileBtn.classList.add("is-saved");
+          saveFileBtn.removeAttribute("aria-busy");
+          const usedDownload = Boolean(result && result.method === "download");
+          saveFileBtn.textContent = usedDownload ? "已下载文件" : "已保存 ✓";
+          syncMirrorSaveButton();
+          liveStatus.textContent = usedDownload
+            ? "已下载文件：" + currentFilename + "。"
+            : "已保存为 " + currentFilename + "。";
+          saveFeedbackTimer = window.setTimeout(() => {
+            saveFeedbackTimer = null;
+            resetSaveButton();
+          }, SAVE_FEEDBACK_MS);
+        } catch (error) {
+          if (error && error.name === "AbortError") {
+            resetSaveButton();
+          } else {
+            saveFileBtn.classList.add("is-error");
+            saveFileBtn.textContent = SAVE_BUTTON_ERROR_LABEL;
+            syncMirrorSaveButton();
+            liveStatus.textContent = SAVE_ERROR_TEXT;
+            saveFeedbackTimer = window.setTimeout(() => {
+              saveFeedbackTimer = null;
+              resetSaveButton();
+            }, SAVE_FEEDBACK_MS);
+          }
+        } finally {
+          isSavingCode = false;
+          saveFileBtn.disabled = false;
+          saveFileBtn.removeAttribute("aria-busy");
+          syncMirrorSaveButton();
+        }
+      }
+
+      function clearErrorLineHighlight() {
+        errorLine = null;
+        errorLineHighlight.hidden = true;
+        errorLineHighlight.style.top = "";
+        const markedNumber = lineNumbers.querySelector(".line-number.is-error-line");
+        if (markedNumber) {
+          markedNumber.classList.remove("is-error-line");
+        }
+        if (editorMirror) {
+          editorMirror.errorLineHighlight.hidden = true;
+          editorMirror.errorLineHighlight.style.top = "";
+          const mirrorMarkedNumber = editorMirror.lineNumbers.querySelector(
+            ".line-number.is-error-line"
+          );
+          if (mirrorMarkedNumber) {
+            mirrorMarkedNumber.classList.remove("is-error-line");
+          }
+        }
+      }
+
+      function renderErrorLine() {
+        const codeLines = codeInput.value.split("\n");
+        const hasValidLine =
+          Number.isInteger(errorLine) &&
+          errorLine >= 1 &&
+          errorLine <= codeLines.length;
+
+        if (!hasValidLine) {
+          errorLine = null;
+          errorLineBlock.hidden = true;
+          errorLineLabel.textContent = "";
+          errorLineCode.textContent = "";
+          errorLineHighlight.hidden = true;
+          updateLineCount();
+          return;
+        }
+
+        const lineText = codeLines[errorLine - 1];
+        errorLineLabel.textContent = "第 " + errorLine + " 行";
+        errorLineCode.textContent = lineText.trim() || lineText;
+        errorLineBlock.hidden = false;
+        errorLineHighlight.hidden = false;
+        updateLineCount();
+        positionErrorLineHighlight();
+      }
+
+      function revealErrorLine() {
+        if (errorLine === null || errorLineHighlight.hidden) {
+          return;
+        }
+        const lineTop = CODE_PADDING_TOP + (errorLine - 1) * CODE_LINE_HEIGHT;
+        const lineBottom = lineTop + CODE_LINE_HEIGHT;
+        const viewTop = codeInput.scrollTop;
+        const viewBottom = viewTop + codeInput.clientHeight;
+
+        if (lineTop >= viewTop && lineBottom <= viewBottom) {
+          return;
+        }
+
+        const centeredTop =
+          lineTop - (codeInput.clientHeight - CODE_LINE_HEIGHT) / 2;
+        codeInput.scrollTop = Math.max(0, Math.round(centeredTop));
+        syncCodeEditorScroll();
+        positionErrorLineHighlight();
+      }
+
+      function getEditorModalBounds() {
+        const gap = EDITOR_MODAL_VIEWPORT_GAP;
+        const maxWidth = Math.max(0, window.innerWidth - gap * 2);
+        const maxHeight = Math.max(0, window.innerHeight - gap * 2);
+        return {
+          gap,
+          minWidth: Math.min(EDITOR_MODAL_MIN_WIDTH, maxWidth),
+          minHeight: Math.min(EDITOR_MODAL_MIN_HEIGHT, maxHeight),
+          maxWidth,
+          maxHeight
+        };
+      }
+
+      function readSavedEditorModalState() {
+        try {
+          const raw = window.localStorage.getItem(EDITOR_MODAL_SIZE_KEY);
+          if (!raw) {
+            return null;
+          }
+          const saved = JSON.parse(raw);
+          if (
+            saved &&
+            Number.isFinite(saved.width) &&
+            Number.isFinite(saved.height)
+          ) {
+            const hasPosition =
+              Number.isFinite(saved.left) && Number.isFinite(saved.top);
+            return {
+              width: saved.width,
+              height: saved.height,
+              left: hasPosition ? saved.left : null,
+              top: hasPosition ? saved.top : null
+            };
+          }
+        } catch (error) {
+          // localStorage may be unavailable; fall back to the default half-size.
+        }
+        return null;
+      }
+
+      function saveEditorModalState() {
+        if (!editorFrame.classList.contains("is-expanded")) {
+          return;
+        }
+        const rect = editorFrame.getBoundingClientRect();
+        try {
+          window.localStorage.setItem(
+            EDITOR_MODAL_SIZE_KEY,
+            JSON.stringify({
+              width: Math.round(rect.width),
+              height: Math.round(rect.height),
+              left: Math.round(rect.left),
+              top: Math.round(rect.top)
+            })
+          );
+        } catch (error) {
+          // Ignore storage failures; the modal still works for this session.
+        }
+      }
+
+      function positionEditorModal(sourceRect) {
+        const bounds = getEditorModalBounds();
+        const saved = readSavedEditorModalState();
+        const width = clamp(
+          Math.round(saved ? saved.width : sourceRect.width / 2),
+          bounds.minWidth,
+          bounds.maxWidth
+        );
+        const height = clamp(
+          Math.round(saved ? saved.height : sourceRect.height / 2),
+          bounds.minHeight,
+          bounds.maxHeight
+        );
+        const maxLeft = Math.max(
+          bounds.gap,
+          window.innerWidth - width - bounds.gap
+        );
+        const maxTop = Math.max(
+          bounds.gap,
+          window.innerHeight - height - bounds.gap
+        );
+        const hasSavedPosition =
+          saved && saved.left !== null && saved.top !== null;
+        const left = hasSavedPosition
+          ? clamp(Math.round(saved.left), bounds.gap, maxLeft)
+          : Math.max(bounds.gap, Math.round((window.innerWidth - width) / 2));
+        const top = hasSavedPosition
+          ? clamp(Math.round(saved.top), bounds.gap, maxTop)
+          : Math.max(bounds.gap, Math.round((window.innerHeight - height) / 2));
+        editorFrame.style.width = width + "px";
+        editorFrame.style.height = height + "px";
+        editorFrame.style.left = left + "px";
+        editorFrame.style.top = top + "px";
+      }
+
+      function clampEditorModalToViewport() {
+        if (!editorFrame.classList.contains("is-expanded")) {
+          return;
+        }
+        const bounds = getEditorModalBounds();
+        const rect = editorFrame.getBoundingClientRect();
+        const width = clamp(Math.round(rect.width), bounds.minWidth, bounds.maxWidth);
+        const height = clamp(Math.round(rect.height), bounds.minHeight, bounds.maxHeight);
+        const maxLeft = Math.max(
+          bounds.gap,
+          window.innerWidth - width - bounds.gap
+        );
+        const maxTop = Math.max(
+          bounds.gap,
+          window.innerHeight - height - bounds.gap
+        );
+        editorFrame.style.width = width + "px";
+        editorFrame.style.height = height + "px";
+        editorFrame.style.left =
+          clamp(Math.round(rect.left), bounds.gap, maxLeft) + "px";
+        editorFrame.style.top =
+          clamp(Math.round(rect.top), bounds.gap, maxTop) + "px";
+        syncEditorModalLayout();
+      }
+
+      function scheduleEditorModalClamp() {
+        if (editorModalClampFrame !== null) {
+          return;
+        }
+        editorModalClampFrame = window.requestAnimationFrame(() => {
+          editorModalClampFrame = null;
+          clampEditorModalToViewport();
+        });
+      }
+
+      function applyEditorModalPointer() {
+        editorModalPointerFrame = null;
+        if (!editorModalPointer) {
+          return;
+        }
+        const state = editorModalPointer;
+        const dx = state.lastX - state.startX;
+        const dy = state.lastY - state.startY;
+
+        if (state.type === "move") {
+          const maxLeft = Math.max(
+            EDITOR_MODAL_VIEWPORT_GAP,
+            window.innerWidth - state.width - EDITOR_MODAL_VIEWPORT_GAP
+          );
+          const maxTop = Math.max(
+            EDITOR_MODAL_VIEWPORT_GAP,
+            window.innerHeight - state.height - EDITOR_MODAL_VIEWPORT_GAP
+          );
+          editorFrame.style.left =
+            Math.round(clamp(state.left + dx, EDITOR_MODAL_VIEWPORT_GAP, maxLeft)) + "px";
+          editorFrame.style.top =
+            Math.round(clamp(state.top + dy, EDITOR_MODAL_VIEWPORT_GAP, maxTop)) + "px";
+          return;
+        }
+
+        const bounds = getEditorModalBounds();
+        const maxWidth = Math.max(
+          bounds.minWidth,
+          window.innerWidth - state.left - EDITOR_MODAL_VIEWPORT_GAP
+        );
+        const maxHeight = Math.max(
+          bounds.minHeight,
+          window.innerHeight - state.top - EDITOR_MODAL_VIEWPORT_GAP
+        );
+        editorFrame.style.width =
+          Math.round(clamp(state.width + dx, bounds.minWidth, maxWidth)) + "px";
+        editorFrame.style.height =
+          Math.round(clamp(state.height + dy, bounds.minHeight, maxHeight)) + "px";
+        syncEditorModalLayout();
+      }
+
+      function handleEditorBarPointerDown(event) {
+        if (!editorFrame.classList.contains("is-expanded")) {
+          return;
+        }
+        if (event.pointerType === "mouse" && event.button !== 0) {
+          return;
+        }
+        if (event.target.closest("button")) {
+          return;
+        }
+        event.preventDefault();
+        const rect = editorFrame.getBoundingClientRect();
+        editorModalPointer = {
+          type: "move",
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          lastX: event.clientX,
+          lastY: event.clientY,
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+        editorFrame.classList.add("is-moving");
+        try {
+          editorBar.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Pointer capture is optional; window listeners still keep dragging working.
+        }
+      }
+
+      function handleEditorResizePointerDown(event) {
+        if (!editorFrame.classList.contains("is-expanded")) {
+          return;
+        }
+        if (event.pointerType === "mouse" && event.button !== 0) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const rect = editorFrame.getBoundingClientRect();
+        editorModalPointer = {
+          type: "resize",
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          startY: event.clientY,
+          lastX: event.clientX,
+          lastY: event.clientY,
+          left: rect.left,
+          top: rect.top,
+          width: rect.width,
+          height: rect.height
+        };
+        editorFrame.classList.add("is-resizing");
+        try {
+          editorResizeHandle.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // Pointer capture is optional; window listeners still keep resizing working.
+        }
+      }
+
+      function handleEditorModalPointerMove(event) {
+        if (!editorModalPointer || event.pointerId !== editorModalPointer.pointerId) {
+          return;
+        }
+        editorModalPointer.lastX = event.clientX;
+        editorModalPointer.lastY = event.clientY;
+        if (editorModalPointerFrame !== null) {
+          return;
+        }
+        editorModalPointerFrame = window.requestAnimationFrame(applyEditorModalPointer);
+      }
+
+      function finishEditorModalPointer(event) {
+        if (!editorModalPointer) {
+          return;
+        }
+        if (
+          event &&
+          typeof event.pointerId === "number" &&
+          event.pointerId !== editorModalPointer.pointerId
+        ) {
+          return;
+        }
+        if (editorModalPointerFrame !== null) {
+          window.cancelAnimationFrame(editorModalPointerFrame);
+          editorModalPointerFrame = null;
+        }
+        if (event && event.type === "pointerup") {
+          editorModalPointer.lastX = event.clientX;
+          editorModalPointer.lastY = event.clientY;
+        }
+        const state = editorModalPointer;
+        applyEditorModalPointer();
+        editorModalPointer = null;
+        editorFrame.classList.remove("is-moving", "is-resizing");
+        const captureTarget = state.type === "move" ? editorBar : editorResizeHandle;
+        try {
+          if (captureTarget.hasPointerCapture(state.pointerId)) {
+            captureTarget.releasePointerCapture(state.pointerId);
+          }
+        } catch (error) {
+          // The browser may already have released the pointer.
+        }
+        if (state.type === "resize") {
+          syncEditorModalLayout();
+        } else {
+          lineNumbers.style.height = codeInput.offsetHeight + "px";
+          syncCodeEditorScroll();
+          positionErrorLineHighlight();
+        }
+      }
+
+      function setEditorExpanded(expanded) {
+        const isExpanded = editorFrame.classList.contains("is-expanded");
+        if (expanded === isExpanded) {
+          return;
+        }
+
+        editorModalPointer = null;
+        if (editorModalPointerFrame !== null) {
+          window.cancelAnimationFrame(editorModalPointerFrame);
+          editorModalPointerFrame = null;
+        }
+        editorFrame.classList.remove("is-moving", "is-resizing");
+
+        let sourceRect = null;
+        if (expanded) {
+          sourceRect = editorFrame.getBoundingClientRect();
+          // 弹窗内高度由 flex / 100% 决定，忽略手动缩放 textarea 留下的内联高度。
+          codeInput.style.removeProperty("height");
+          codeInput.style.removeProperty("min-height");
+        } else {
+          saveEditorModalState();
+        }
+
+        editorFrame.classList.toggle("is-expanded", expanded);
+        document.body.classList.toggle("is-editor-expanded", expanded);
+        editorExpandBtn.setAttribute("aria-expanded", expanded ? "true" : "false");
+        editorExpandBtn.textContent = expanded ? "收起" : "展开";
+
+        if (expanded) {
+          positionEditorModal(sourceRect);
+          createEditorMirror();
+        } else {
+          destroyEditorMirror();
+          editorFrame.style.removeProperty("left");
+          editorFrame.style.removeProperty("top");
+          editorFrame.style.removeProperty("width");
+          editorFrame.style.removeProperty("height");
+        }
+
+        syncEditorModalLayout();
+        scheduleScrollFadeUpdate();
+      }
+
+      function showCodeError() {
+        editorFrame.classList.add("is-invalid");
+        codeInput.setAttribute("aria-invalid", "true");
+        codeHint.hidden = true;
+        codeError.hidden = false;
+        syncMirrorMetadata();
+      }
+
+      function clearCodeError() {
+        editorFrame.classList.remove("is-invalid");
+        codeInput.removeAttribute("aria-invalid");
+        codeError.hidden = true;
+        codeHint.hidden = false;
+        syncMirrorMetadata();
+      }
+
+      function clamp(value, min, max) {
+        return Math.min(Math.max(value, min), max);
+      }
+
+      function getResizeBounds() {
+        const rect = workspace.getBoundingClientRect();
+        const styles = window.getComputedStyle(workspace);
+        const contentWidth =
+          rect.width -
+          parseFloat(styles.paddingLeft) -
+          parseFloat(styles.paddingRight);
+        const separatorWidth = columnResizer.getBoundingClientRect().width || 20;
+        const available = Math.max(0, contentWidth - separatorWidth);
+        const minLeft = Math.min(MIN_LEFT_WIDTH, Math.max(0, available - MIN_RIGHT_WIDTH));
+        const maxLeft = Math.max(minLeft, available - MIN_RIGHT_WIDTH);
+        return { available, minLeft, maxLeft };
+      }
+
+      function applyLeftWidth(width) {
+        workspace.style.setProperty("--left-panel-width", width + "px");
+      }
+
+      function updateResizerAria(width, bounds) {
+        if (!bounds.available) {
+          return;
+        }
+        const percent = Math.round((width / bounds.available) * 100);
+        const minPercent = Math.round((bounds.minLeft / bounds.available) * 100);
+        const maxPercent = Math.round((bounds.maxLeft / bounds.available) * 100);
+        columnResizer.setAttribute("aria-valuemin", String(minPercent));
+        columnResizer.setAttribute("aria-valuemax", String(maxPercent));
+        columnResizer.setAttribute("aria-valuenow", String(percent));
+        columnResizer.setAttribute("aria-valuetext", "左栏宽度 " + percent + "%");
+      }
+
+      function syncWidthToContainer() {
+        const workspaceWidth = workspace.getBoundingClientRect().width;
+        if (compactLayout.matches) {
+          lastWorkspaceWidth = workspaceWidth;
+          return;
+        }
+        if (workspaceWidth === lastWorkspaceWidth) {
+          return;
+        }
+        lastWorkspaceWidth = workspaceWidth;
+
+        const bounds = getResizeBounds();
+        if (!bounds.available) {
+          return;
+        }
+        const preferredWidth =
+          hasCustomLeftWidth && preferredLeftRatio !== null
+            ? preferredLeftRatio * bounds.available
+            : DEFAULT_LEFT_WIDTH;
+        const nextWidth = clamp(Math.round(preferredWidth), bounds.minLeft, bounds.maxLeft);
+        applyLeftWidth(nextWidth);
+        updateResizerAria(nextWidth, bounds);
+      }
+
+      function scheduleWidthSync() {
+        if (resizeFrame !== null) {
+          return;
+        }
+        resizeFrame = window.requestAnimationFrame(() => {
+          resizeFrame = null;
+          syncWidthToContainer();
+        });
+      }
+
+      function updateScrollFade() {
+        scrollFadeFrame = null;
+        [inputPanel, resultPanel].forEach((panel) => {
+          const maxScroll = panel.scrollHeight - panel.clientHeight;
+          const canScroll = !compactLayout.matches && maxScroll > 2;
+          panel.classList.toggle(
+            "has-scroll-fade-top",
+            canScroll && panel.scrollTop > 2
+          );
+          panel.classList.toggle(
+            "has-scroll-fade-bottom",
+            canScroll && panel.scrollTop < maxScroll - 2
+          );
+        });
+      }
+
+      function scheduleScrollFadeUpdate() {
+        if (scrollFadeFrame !== null) {
+          return;
+        }
+        scrollFadeFrame = window.requestAnimationFrame(updateScrollFade);
+      }
+
+      function updateDragWidth() {
+        if (!dragState) {
+          return;
+        }
+        const nextWidth = clamp(
+          Math.round(dragState.startWidth + (dragState.lastX - dragState.startX)),
+          dragState.bounds.minLeft,
+          dragState.bounds.maxLeft
+        );
+        if (nextWidth === dragState.lastWidth) {
+          return;
+        }
+        dragState.lastWidth = nextWidth;
+        applyLeftWidth(nextWidth);
+        updateResizerAria(nextWidth, dragState.bounds);
+      }
+
+      function handleResizerPointerDown(event) {
+        if (compactLayout.matches) {
+          return;
+        }
+        if (event.pointerType === "mouse" && event.button !== 0) {
+          return;
+        }
+        const bounds = getResizeBounds();
+        if (!bounds.available) {
+          return;
+        }
+
+        event.preventDefault();
+        const startWidth = inputPanel.getBoundingClientRect().width;
+        dragState = {
+          pointerId: event.pointerId,
+          startX: event.clientX,
+          lastX: event.clientX,
+          startWidth,
+          lastWidth: Math.round(startWidth),
+          bounds
+        };
+        columnResizer.classList.add("is-dragging");
+        document.body.classList.add("is-resizing");
+        columnResizer.focus({ preventScroll: true });
+        try {
+          columnResizer.setPointerCapture(event.pointerId);
+        } catch (error) {
+          // 指针捕获是增强项，失败时仍由 window 上的监听器完成拖拽。
+        }
+      }
+
+      function handleResizerPointerMove(event) {
+        if (!dragState || event.pointerId !== dragState.pointerId) {
+          return;
+        }
+        dragState.lastX = event.clientX;
+        if (dragFrame === null) {
+          dragFrame = window.requestAnimationFrame(() => {
+            dragFrame = null;
+            updateDragWidth();
+          });
+        }
+      }
+
+      function finishResize(event) {
+        if (!dragState) {
+          return;
+        }
+        if (
+          event &&
+          typeof event.pointerId === "number" &&
+          event.pointerId !== dragState.pointerId
+        ) {
+          return;
+        }
+        if (dragFrame !== null) {
+          window.cancelAnimationFrame(dragFrame);
+          dragFrame = null;
+        }
+        if (event && event.type === "pointerup" && typeof event.clientX === "number") {
+          dragState.lastX = event.clientX;
+        }
+        updateDragWidth();
+
+        const finalWidth = inputPanel.getBoundingClientRect().width;
+        const bounds = dragState.bounds;
+        const pointerId = dragState.pointerId;
+        dragState = null;
+        hasCustomLeftWidth = true;
+        preferredLeftRatio = finalWidth / bounds.available;
+        columnResizer.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing");
+        try {
+          if (columnResizer.hasPointerCapture(pointerId)) {
+            columnResizer.releasePointerCapture(pointerId);
+          }
+        } catch (error) {
+          // 指针可能已经被浏览器释放。
+        }
+        liveStatus.textContent =
+          "左栏宽度已调整为 " + Math.round(preferredLeftRatio * 100) + "%。";
+      }
+
+      function handleResizerKeydown(event) {
+        if (compactLayout.matches) {
+          return;
+        }
+        const bounds = getResizeBounds();
+        const currentWidth = inputPanel.getBoundingClientRect().width;
+        const step = event.shiftKey ? 40 : 16;
+        let nextWidth = null;
+
+        if (event.key === "ArrowLeft") {
+          nextWidth = currentWidth - step;
+        } else if (event.key === "ArrowRight") {
+          nextWidth = currentWidth + step;
+        } else if (event.key === "Home") {
+          nextWidth = bounds.minLeft;
+        } else if (event.key === "End") {
+          nextWidth = bounds.maxLeft;
+        } else {
+          return;
+        }
+
+        event.preventDefault();
+        nextWidth = clamp(Math.round(nextWidth), bounds.minLeft, bounds.maxLeft);
+        if (nextWidth === Math.round(currentWidth)) {
+          return;
+        }
+        applyLeftWidth(nextWidth);
+        hasCustomLeftWidth = true;
+        preferredLeftRatio = nextWidth / bounds.available;
+        updateResizerAria(nextWidth, bounds);
+        liveStatus.textContent =
+          "左栏宽度已调整为 " + Math.round(preferredLeftRatio * 100) + "%。";
+      }
+
+      function layoutAiMarker() {
+        if (!aiMarker) {
+          return;
+        }
+        const panelRect = resultPanel.getBoundingClientRect();
+        const scrollLeft = resultPanel.scrollLeft;
+        const scrollTop = resultPanel.scrollTop;
+        const baseSize = aiMarker.offsetWidth || 108;
+        let x;
+        let y;
+        let scale;
+
+        if (aiMarkerState === "docked") {
+          const titleRect = resultTitle.getBoundingClientRect();
+          scale = AI_MARKER_DOCK_SCALE;
+          x =
+            titleRect.right - panelRect.left + scrollLeft + AI_MARKER_DOCK_GAP;
+          y =
+            titleRect.top - panelRect.top + scrollTop +
+            (titleRect.height - baseSize * scale) / 2;
+        } else {
+          const emptyRect = emptyState.getBoundingClientRect();
+          const emptyTitle = emptyState.querySelector(".empty-title");
+          const emptyTitleRect = emptyTitle
+            ? emptyTitle.getBoundingClientRect()
+            : emptyRect;
+          const emptyTop = emptyRect.top - panelRect.top + scrollTop;
+          const emptyTitleTop =
+            emptyTitleRect.top - panelRect.top + scrollTop;
+          const centerX =
+            emptyRect.left - panelRect.left + scrollLeft + emptyRect.width / 2;
+          const centerY = (emptyTop + emptyTitleTop) / 2;
+          x = centerX - baseSize / 2;
+          y = centerY - baseSize / 2;
+          scale = 1;
+        }
+
+        aiMarker.style.setProperty("--ai-x", x.toFixed(2) + "px");
+        aiMarker.style.setProperty("--ai-y", y.toFixed(2) + "px");
+        aiMarker.style.setProperty("--ai-scale", String(scale));
+      }
+
+      function setAiMarkerState(state) {
+        if (!aiMarker) {
+          return;
+        }
+        aiMarkerState = state;
+        aiMarker.classList.remove("is-docked-running");
+        aiMarker.classList.toggle("is-idle", state === "idle");
+        aiMarker.classList.toggle("is-running", state === "running");
+        aiMarker.classList.toggle("is-docked", state === "docked");
+        aiMarker.dataset.state = state;
+        resultHead.classList.toggle("is-ai-docked", state === "docked");
+        layoutAiMarker();
+      }
+
+      function setAiMarkerDockedRunning(active) {
+        if (!aiMarker) {
+          return;
+        }
+        aiMarker.classList.toggle("is-docked-running", Boolean(active));
+      }
+
+      function scheduleAiMarkerLayout() {
+        if (aiMarkerLayoutFrame !== null) {
+          return;
+        }
+        aiMarkerLayoutFrame = window.requestAnimationFrame(() => {
+          aiMarkerLayoutFrame = null;
+          layoutAiMarker();
+        });
+      }
+
+      function getThinkingProgressValue(elapsed) {
+        if (elapsed <= 0) {
+          return 20;
+        }
+        if (elapsed < THINKING_PROGRESS_FAST_MS) {
+          return 20 + 45 * (elapsed / THINKING_PROGRESS_FAST_MS);
+        }
+        if (elapsed < THINKING_PROGRESS_MID_MS) {
+          return (
+            65 +
+            20 *
+              ((elapsed - THINKING_PROGRESS_FAST_MS) /
+                (THINKING_PROGRESS_MID_MS - THINKING_PROGRESS_FAST_MS))
+          );
+        }
+        return Math.min(
+          92,
+          85 + 7 * (1 - Math.exp(-(elapsed - THINKING_PROGRESS_MID_MS) / 6000))
+        );
+      }
+
+      function getThinkingProgressCompletionDuration(startValue) {
+        const value = Math.min(92, Math.max(20, startValue));
+        if (value <= 60) {
+          return THINKING_PROGRESS_COMPLETE_LOW_MS;
+        }
+        if (value >= 85) {
+          return THINKING_PROGRESS_COMPLETE_HIGH_MS;
+        }
+        return (
+          THINKING_PROGRESS_COMPLETE_LOW_MS -
+          ((value - 60) / 25) *
+            (THINKING_PROGRESS_COMPLETE_LOW_MS - THINKING_PROGRESS_COMPLETE_HIGH_MS)
+        );
+      }
+
+      function setThinkingProgressValue(value, label) {
+        const clamped = Math.min(100, Math.max(0, value));
+        thinkingProgressValue = clamped;
+        thinkingProgressFill.style.width = clamped.toFixed(2) + "%";
+        const rounded = Math.round(clamped);
+        thinkingProgress.setAttribute("aria-valuenow", String(rounded));
+        thinkingProgress.setAttribute("aria-valuetext", label + " " + rounded + "%");
+        if (thinkingProgressLabel.textContent !== label) {
+          thinkingProgressLabel.textContent = label;
+        }
+        const percentText = rounded + "%";
+        if (thinkingProgressPercent.textContent !== percentText) {
+          thinkingProgressPercent.textContent = percentText;
+        }
+      }
+
+      function beginThinkingProgressHide() {
+        if (thinkingProgressHoldTimer !== null) {
+          window.clearTimeout(thinkingProgressHoldTimer);
+          thinkingProgressHoldTimer = null;
+        }
+        if (thinkingProgressHideTimer !== null) {
+          window.clearTimeout(thinkingProgressHideTimer);
+          thinkingProgressHideTimer = null;
+        }
+        if (thinkingProgressAfterHideTimer !== null) {
+          window.clearTimeout(thinkingProgressAfterHideTimer);
+          thinkingProgressAfterHideTimer = null;
+        }
+        thinkingProgressHoldTimer = window.setTimeout(() => {
+          thinkingProgressHoldTimer = null;
+          thinkingProgress.classList.add("is-leaving");
+          thinkingProgressHideTimer = window.setTimeout(() => {
+            thinkingProgressHideTimer = null;
+            thinkingProgress.hidden = true;
+            thinkingProgress.classList.remove("is-leaving");
+            thinkingProgressAfterHideTimer = window.setTimeout(() => {
+              thinkingProgressAfterHideTimer = null;
+              showResultSkeleton();
+            }, THINKING_PROGRESS_AFTER_HIDE_MS);
+          }, THINKING_PROGRESS_FADE_MS);
+        }, THINKING_PROGRESS_COMPLETE_HOLD_MS);
+      }
+
+      function updateThinkingProgressFrame() {
+        thinkingProgressFrame = null;
+        if (!thinkingProgressActive) {
+          return;
+        }
+        if (thinkingProgressCompleting) {
+          const elapsed = Math.max(
+            0,
+            performance.now() - thinkingProgressCompleteStart
+          );
+          const ratio = Math.min(
+            1,
+            elapsed / thinkingProgressCompleteDuration
+          );
+          const eased = 1 - Math.pow(1 - ratio, 3);
+          if (ratio >= 1) {
+            thinkingProgressCompleting = false;
+            thinkingProgressActive = false;
+            setThinkingProgressValue(100, "完成");
+            beginThinkingProgressHide();
+            return;
+          }
+          setThinkingProgressValue(
+            Math.min(
+              99.4,
+              thinkingProgressCompleteFrom +
+                (100 - thinkingProgressCompleteFrom) * eased
+            ),
+            "整理结果中…"
+          );
+          thinkingProgressFrame = window.requestAnimationFrame(
+            updateThinkingProgressFrame
+          );
+          return;
+        }
+        const elapsed = Math.max(0, performance.now() - thinkingProgressStart);
+        const label =
+          elapsed >= THINKING_PROGRESS_FAST_MS ? "整理结果中…" : "分析中…";
+        setThinkingProgressValue(getThinkingProgressValue(elapsed), label);
+        thinkingProgressFrame = window.requestAnimationFrame(
+          updateThinkingProgressFrame
+        );
+      }
+
+      function startThinkingProgress() {
+        stopThinkingProgress();
+        thinkingProgressActive = true;
+        thinkingProgressCompleting = false;
+        thinkingProgressStart = performance.now();
+        thinkingProgress.classList.remove("is-leaving");
+        thinkingProgress.hidden = false;
+        setThinkingProgressValue(20, "分析中…");
+        thinkingProgressFrame = window.requestAnimationFrame(
+          updateThinkingProgressFrame
+        );
+      }
+
+      function finishThinkingProgress() {
+        if (!thinkingProgressActive || thinkingProgressCompleting) {
+          return;
+        }
+        thinkingProgressCompleting = true;
+        thinkingProgressCompleteFrom = Math.min(
+          99.4,
+          Math.max(20, thinkingProgressValue)
+        );
+        thinkingProgressCompleteStart = performance.now();
+        thinkingProgressCompleteDuration = getThinkingProgressCompletionDuration(
+          thinkingProgressCompleteFrom
+        );
+        setThinkingProgressValue(thinkingProgressCompleteFrom, "整理结果中…");
+        if (thinkingProgressFrame === null) {
+          thinkingProgressFrame = window.requestAnimationFrame(
+            updateThinkingProgressFrame
+          );
+        }
+      }
+
+      function stopThinkingProgress() {
+        if (thinkingProgressFrame !== null) {
+          window.cancelAnimationFrame(thinkingProgressFrame);
+          thinkingProgressFrame = null;
+        }
+        if (thinkingProgressHoldTimer !== null) {
+          window.clearTimeout(thinkingProgressHoldTimer);
+          thinkingProgressHoldTimer = null;
+        }
+        if (thinkingProgressHideTimer !== null) {
+          window.clearTimeout(thinkingProgressHideTimer);
+          thinkingProgressHideTimer = null;
+        }
+        if (thinkingProgressAfterHideTimer !== null) {
+          window.clearTimeout(thinkingProgressAfterHideTimer);
+          thinkingProgressAfterHideTimer = null;
+        }
+        thinkingProgressActive = false;
+        thinkingProgressCompleting = false;
+        thinkingProgressCompleteFrom = 0;
+        thinkingProgressCompleteStart = 0;
+        thinkingProgressCompleteDuration = 0;
+        thinkingProgressValue = 0;
+        thinkingProgress.classList.remove("is-leaving");
+        thinkingProgress.hidden = true;
+        thinkingProgress.setAttribute("aria-valuenow", "0");
+        thinkingProgress.setAttribute("aria-valuetext", "分析中…");
+        thinkingProgressFill.style.width = "20%";
+        thinkingProgressLabel.textContent = "分析中…";
+        thinkingProgressPercent.textContent = "20%";
+      }
+
+      function clearResultPresentation() {
+        if (resultSkeletonRevealTimer !== null) {
+          window.clearTimeout(resultSkeletonRevealTimer);
+          resultSkeletonRevealTimer = null;
+        }
+        if (resultSkeletonFadeTimer !== null) {
+          window.clearTimeout(resultSkeletonFadeTimer);
+          resultSkeletonFadeTimer = null;
+        }
+        if (resultContentCleanupTimer !== null) {
+          window.clearTimeout(resultContentCleanupTimer);
+          resultContentCleanupTimer = null;
+        }
+        pendingResultRender = null;
+        resultCloseBtn.hidden = true;
+        resultSkeleton.hidden = true;
+        resultSkeleton.classList.remove("is-leaving");
+        resultContent.classList.remove("is-entering", "is-entering-visible");
+      }
+
+      function queueDiagnosisResult(result, useRag) {
+        if (!isLoading) {
+          return;
+        }
+        pendingResultRender = { result, useRag };
+        finishThinkingProgress();
+      }
+
+      function showResultSkeleton() {
+        thinkingProgressAfterHideTimer = null;
+        if (pendingResultRender === null) {
+          return;
+        }
+        emptyState.hidden = true;
+        resultContent.hidden = true;
+        resultSkeleton.hidden = false;
+        resultSkeleton.classList.remove("is-leaving");
+        setAiMarkerState("docked");
+        resultSkeletonRevealTimer = window.setTimeout(
+          startResultSkeletonFade,
+          RESULT_SKELETON_MIN_MS
+        );
+      }
+
+      function startResultSkeletonFade() {
+        resultSkeletonRevealTimer = null;
+        if (pendingResultRender === null) {
+          return;
+        }
+        resultSkeleton.classList.add("is-leaving");
+        resultSkeletonFadeTimer = window.setTimeout(
+          revealPendingResult,
+          RESULT_SKELETON_FADE_MS
+        );
+      }
+
+      function revealPendingResult() {
+        resultSkeletonFadeTimer = null;
+        const pending = pendingResultRender;
+        if (pending === null) {
+          return;
+        }
+        pendingResultRender = null;
+        resultSkeleton.hidden = true;
+        resultSkeleton.classList.remove("is-leaving");
+        resultContent.classList.add("is-entering");
+        renderResult(pending.result, pending.useRag);
+        setLoading(false);
+        void resultContent.offsetWidth;
+        resultContent.classList.add("is-entering-visible");
+        resultContentCleanupTimer = window.setTimeout(() => {
+          resultContentCleanupTimer = null;
+          resultContent.classList.remove("is-entering", "is-entering-visible");
+        }, RESULT_CONTENT_FADE_MS);
+      }
+
+      function setLoading(loading) {
+        isLoading = loading;
+        diagnoseBtn.disabled = loading;
+        diagnoseBtn.classList.toggle("is-loading", loading);
+        diagnoseSpinner.hidden = !loading;
+        diagnosePrompt.hidden = loading;
+        diagnoseLabel.textContent = loading ? "正在诊断 · 加载中…" : IDLE_LABEL;
+        resultPanel.setAttribute("aria-busy", loading ? "true" : "false");
+
+        if (loading) {
+          diagnoseBtn.setAttribute("aria-busy", "true");
+          liveStatus.textContent = "正在诊断，请稍候。";
+        } else {
+          diagnoseBtn.removeAttribute("aria-busy");
+        }
+      }
+
+      function humanizeDiagnosisText(rawText) {
+        let text = String(rawText == null ? "" : rawText);
+        const fieldName = "[`*]*return\\s*_?\\s*code\\b[`*]*";
+        const returnStatusPattern = new RegExp(
+          "(并|且)?\\s*返回\\s*" +
+            fieldName +
+            "\\s*(?:(?:的)?(?:值|状态|结果|情况)?\\s*)?" +
+            "(?:(?:不(?:为|等于|是)|非|!=+)\\s*)?" +
+            "(?:为|是|等于|==+|=|:|：)?\\s*[`*]*[-+]?\\d+[`*]*",
+          "gi"
+        );
+        const statusPattern = new RegExp(
+          fieldName +
+            "\\s*(?:(?:的)?(?:值|状态|结果|情况)?\\s*)?" +
+            "(?:(?:不(?:为|等于|是)|非|!=+)\\s*)?" +
+            "(?:为|是|等于|==+|=|:|：)?\\s*[`*]*[-+]?\\d+[`*]*",
+          "gi"
+        );
+
+        text = text.replace(returnStatusPattern, function (match, conjunction) {
+          const negated = /不(?:为|等于|是)|非|!=+/.test(match);
+          const numeric = match.match(/[-+]?\d+/);
+          const normal = numeric !== null && Number(numeric[0]) === 0 && !negated;
+          if (conjunction) {
+            return normal ? "且没有报错" : "且出现异常";
+          }
+          return normal ? "正常结束（没有报错）" : "运行退出，出现异常";
+        });
+
+        text = text.replace(statusPattern, function (match, offset, whole) {
+          const before = whole.slice(0, offset);
+          const insideParentheses = /[（(]\s*$/.test(before);
+          const negated = /不(?:为|等于|是)|非|!=+/.test(match);
+          const numeric = match.match(/[-+]?\d+/);
+          const normal = numeric !== null && Number(numeric[0]) === 0 && !negated;
+          if (normal) {
+            return insideParentheses ? "没有报错" : "程序正常运行（没有报错）";
+          }
+          return insideParentheses ? "出现异常" : "程序运行退出，出现异常";
+        });
+
+        text = text.replace(new RegExp(fieldName, "gi"), "程序运行状态");
+        text = text
+          .replace(/[`*]*stdout[`*]*\s*[:：]\s*/gi, "运行输出：")
+          .replace(/[`*]*stderr[`*]*\s*[:：]\s*/gi, "报错信息：")
+          .replace(/[`*]*stdout[`*]*/gi, "运行输出")
+          .replace(/[`*]*stderr[`*]*/gi, "报错信息");
+        text = text.replace(
+          /([。；，：！？、\u4e00-\u9fff）】」])[ \t]+(?=[\u4e00-\u9fff])/g,
+          "$1"
+        );
+        return text;
+      }
+
+      function appendDiagnosisText(container, rawText) {
+        const text = humanizeDiagnosisText(
+          rawText
+            .replace(/```\s*python\b/gi, "")
+            .replace(/```/g, "")
+            .trim()
+        );
+        if (!text) {
+          return;
+        }
+        const paragraph = document.createElement("p");
+        paragraph.className = "diagnosis-text";
+        text.split(/(`[^`\n]+`)/g).forEach((part) => {
+          if (!part) {
+            return;
+          }
+          if (part.length >= 3 && part.startsWith("`") && part.endsWith("`")) {
+            const inlineCode = document.createElement("code");
+            inlineCode.className = "diagnosis-inline-code";
+            inlineCode.textContent = part.slice(1, -1);
+            paragraph.append(inlineCode);
+            return;
+          }
+          paragraph.append(document.createTextNode(part));
+        });
+        container.append(paragraph);
+      }
+
+      function appendDiagnosisCode(container, rawCode) {
+        const codeText = rawCode.replace(/^\n+|\n+$/g, "");
+        if (!codeText) {
+          return;
+        }
+        const pre = document.createElement("pre");
+        const code = document.createElement("code");
+        pre.className = "diagnosis-code";
+        code.textContent = codeText;
+        pre.append(code);
+        container.append(pre);
+      }
+
+      function renderDiagnosisBody(container, bodyText) {
+        const lines = bodyText.replace(/\r\n?/g, "\n").split("\n");
+        let textLines = [];
+        let codeLines = [];
+        let inCode = false;
+
+        const flushText = () => {
+          if (textLines.length === 0) {
+            return;
+          }
+          appendDiagnosisText(container, textLines.join("\n"));
+          textLines = [];
+        };
+
+        lines.forEach((line) => {
+          if (inCode) {
+            if (DIAGNOSIS_CODE_FENCE_PATTERN.test(line)) {
+              appendDiagnosisCode(container, codeLines.join("\n"));
+              codeLines = [];
+              inCode = false;
+            } else {
+              codeLines.push(line);
+            }
+            return;
+          }
+
+          if (DIAGNOSIS_CODE_FENCE_PATTERN.test(line)) {
+            flushText();
+            inCode = true;
+            codeLines = [];
+            return;
+          }
+
+          textLines.push(line);
+        });
+
+        if (inCode) {
+          appendDiagnosisCode(container, codeLines.join("\n"));
+        } else {
+          flushText();
+        }
+      }
+
+      function renderDiagnosis(text) {
+        diagnosisText.replaceChildren();
+        const blocks = text
+          .replace(/\r\n?/g, "\n")
+          .split(/\n(?=【[^】]+】)/)
+          .map((block) => block.trim())
+          .filter(Boolean);
+
+        blocks.forEach((blockText) => {
+          const lineBreak = blockText.indexOf("\n");
+          const headingText = lineBreak === -1 ? blockText : blockText.slice(0, lineBreak).trim();
+          const bodyText = lineBreak === -1 ? "" : blockText.slice(lineBreak + 1).trim();
+          const block = document.createElement("div");
+          const heading = document.createElement("h4");
+          const body = document.createElement("div");
+
+          block.className = "diagnosis-block";
+          heading.className = "diagnosis-heading";
+          body.className = "diagnosis-body";
+          heading.textContent = humanizeDiagnosisText(headingText);
+          renderDiagnosisBody(body, bodyText);
+          block.append(heading, body);
+          diagnosisText.append(block);
+        });
+      }
+
+      function getRetrievedDisplayItems(result) {
+        if (!result) {
+          return [];
+        }
+        const rawItems = Array.isArray(result.retrieved_items)
+          ? result.retrieved_items
+          : [];
+        if (rawItems.length > 0) {
+          const items = rawItems
+            .filter(
+              (item) =>
+                item &&
+                typeof item === "object" &&
+                item.id !== null &&
+                item.id !== undefined &&
+                String(item.id).trim() !== ""
+            )
+            .map((item) => ({
+              id: String(item.id),
+              error_type:
+                typeof item.error_type === "string"
+                  ? item.error_type.trim()
+                  : "",
+              title: typeof item.title === "string" ? item.title.trim() : ""
+            }));
+          if (items.length > 0) {
+            return items;
+          }
+        }
+
+        const rawIds = Array.isArray(result.retrieved_ids)
+          ? result.retrieved_ids
+          : [];
+        return rawIds
+          .filter(
+            (id) =>
+              id !== null &&
+              id !== undefined &&
+              String(id).trim() !== ""
+          )
+          .map((id) => ({ id: String(id), error_type: "", title: "" }));
+      }
+
+      function createRetrievedChip(item) {
+        const chip = document.createElement("span");
+        chip.className = "retrieved-chip";
+        chip.setAttribute("role", "listitem");
+
+        if (!item.error_type && !item.title) {
+          chip.textContent = item.id;
+          return chip;
+        }
+
+        chip.classList.add("retrieved-chip--knowledge");
+        if (item.error_type) {
+          const type = document.createElement("span");
+          type.className = "retrieved-chip__type";
+          type.textContent = item.error_type;
+          chip.append(type);
+        }
+        if (item.error_type && item.title) {
+          const separator = document.createElement("span");
+          separator.className = "retrieved-chip__sep";
+          separator.setAttribute("aria-hidden", "true");
+          separator.textContent = "·";
+          chip.append(separator);
+        }
+        if (item.title) {
+          const title = document.createElement("span");
+          title.className = "retrieved-chip__title";
+          title.textContent = item.title;
+          chip.append(title);
+        }
+        return chip;
+      }
+
+      function renderRetrieval(useRag) {
+        retrievedIds.replaceChildren();
+
+        if (!useRag) {
+          retrievedIds.hidden = true;
+          retrievalOff.hidden = false;
+          retrievalOff.textContent = RETRIEVAL_DISABLED_TEXT;
+          retrievalMeta.textContent = "未启用";
+          return;
+        }
+
+        const displayItems = getRetrievedDisplayItems(currentResult);
+        if (displayItems.length === 0) {
+          retrievedIds.hidden = true;
+          retrievalOff.hidden = false;
+          retrievalOff.textContent = RETRIEVAL_EMPTY_TEXT;
+          retrievalMeta.textContent = "参考知识 · 0";
+          return;
+        }
+
+        retrievalOff.hidden = true;
+        retrievedIds.hidden = false;
+        displayItems.forEach((item) => {
+          retrievedIds.append(createRetrievedChip(item));
+        });
+        retrievalMeta.textContent = "参考知识 · " + displayItems.length;
+      }
+
+      function renderTestcases(testcases) {
+        testcaseList.replaceChildren();
+        testcaseCount.textContent = testcases.length + " 条用例";
+
+        testcases.forEach((testcase, index) => {
+          const item = document.createElement("li");
+          const top = document.createElement("div");
+          const caseId = document.createElement("span");
+          const caseInputLabel = document.createElement("span");
+          const caseInput = document.createElement("code");
+          const fields = document.createElement("dl");
+          const fieldRows = [
+            { key: "expected", value: testcase.expected, code: true },
+            { key: "purpose", value: testcase.purpose, code: false }
+          ];
+
+          item.className = "testcase-item";
+          top.className = "testcase-top";
+          caseId.className = "testcase-index";
+          caseId.textContent = "CASE " + String(index + 1).padStart(2, "0");
+          caseInputLabel.className = "sr-only";
+          caseInputLabel.textContent = "input: ";
+          caseInput.className = "testcase-input";
+          caseInput.textContent = testcase.input;
+          fields.className = "testcase-fields";
+          top.append(caseId, caseInputLabel, caseInput);
+
+          fieldRows.forEach(({ key, value, code }) => {
+            const row = document.createElement("div");
+            const label = document.createElement("dt");
+            const detail = document.createElement("dd");
+
+            row.className = "testcase-field";
+            label.textContent = key;
+            if (code) {
+              const codeEl = document.createElement("code");
+              codeEl.textContent = value;
+              detail.append(codeEl);
+            } else {
+              detail.textContent = value;
+            }
+            row.append(label, detail);
+            fields.append(row);
+          });
+
+          item.append(top, fields);
+          testcaseList.append(item);
+        });
+      }
+
+      function renderResult(result, useRag) {
+        currentResult = result;
+        const isCorrect = result.category === "correct";
+        const isUnverified = result.category === "unverified";
+        const isPassing = isCorrect || isUnverified;
+        const errorTypeText = humanizeDiagnosisText(
+          typeof result.error_type === "string" ? result.error_type.trim() : ""
+        );
+        errorTypeValue.textContent = errorTypeText;
+        const hasErrorType = Boolean(errorTypeText) && !isPassing;
+        errorTypeTag.hidden = !hasErrorType;
+        errorTypeTag.classList.toggle("has-value", hasErrorType);
+        runStatusTag.hidden = !isPassing;
+        runStatusTag.classList.toggle("status-tag--success", isCorrect);
+        runStatusTag.classList.toggle("status-tag--neutral", isUnverified);
+        let runStatusText = "";
+        if (isCorrect) {
+          runStatusText = "运行通过，未发现报错";
+        } else if (isUnverified) {
+          runStatusText = "运行通过，未提供预期输出";
+        }
+        runStatusValue.textContent = runStatusText;
+
+        const resultErrorLine = Number(result.error_line);
+        errorLine =
+          Number.isInteger(resultErrorLine) && resultErrorLine > 0
+            ? resultErrorLine
+            : null;
+        renderErrorLine();
+        revealErrorLine();
+
+        renderDiagnosis(result.diagnosis);
+        renderRetrieval(useRag);
+        renderTestcases(result.testcases);
+        retrievalSection.hidden = isPassing;
+        testcaseSection.hidden = isPassing;
+
+        emptyState.hidden = true;
+        resultContent.hidden = false;
+        resultCloseBtn.hidden = false;
+        hasRenderedResult = true;
+        if (isCorrect) {
+          liveStatus.textContent = "诊断完成：运行通过，未发现报错。";
+        } else if (isUnverified) {
+          liveStatus.textContent = "诊断完成：运行通过，未提供预期输出。";
+        } else if (errorTypeText) {
+          liveStatus.textContent =
+            "诊断完成：" + errorTypeText +
+            "，共 " + result.testcases.length + " 条测试用例。";
+        } else {
+          liveStatus.textContent =
+            "诊断完成，共 " + result.testcases.length + " 条测试用例。";
+        }
+      }
+
+      function takePendingDiagnosis(requestId) {
+        if (pendingDiagnosis === null) {
+          return null;
+        }
+        if (String(pendingDiagnosis.requestId) !== String(requestId)) {
+          return null;
+        }
+        const pending = pendingDiagnosis;
+        pendingDiagnosis = null;
+        if (pending.timeoutId !== null) {
+          window.clearTimeout(pending.timeoutId);
+        }
+        return pending;
+      }
+
+      function handleStreamlitDiagnosisTimeout() {
+        if (pendingDiagnosis === null) {
+          return;
+        }
+        pendingDiagnosis = null;
+        setLoading(false);
+        showDiagnosisError("诊断请求超时，请稍后重试。");
+      }
+
+      function handleStreamlitRender(event) {
+        streamlitHasRendered = true;
+        enableEmbeddedFrameScrolling();
+        scheduleStreamlitFrameHeight();
+
+        const args = (event.detail && event.detail.args) || {};
+        if (pendingDiagnosis === null) {
+          return;
+        }
+
+        const error = args.error;
+        if (
+          error &&
+          String(error.requestId) === String(pendingDiagnosis.requestId)
+        ) {
+          const consumed = takePendingDiagnosis(error.requestId);
+          if (consumed === null) {
+            return;
+          }
+          setLoading(false);
+          showDiagnosisError(error.message || "诊断服务暂时不可用，请稍后重试。");
+          return;
+        }
+
+        const result = args.result;
+        if (
+          result &&
+          String(result.requestId) === String(pendingDiagnosis.requestId)
+        ) {
+          const consumed = takePendingDiagnosis(result.requestId);
+          if (consumed === null) {
+            return;
+          }
+          queueDiagnosisResult(result, consumed.useRag);
+        }
+      }
+
+      function syncStreamlitFrameHeight() {
+        if (!streamlit) {
+          return;
+        }
+        let height = window.innerHeight;
+        try {
+          const parentHeight = window.parent.innerHeight;
+          if (Number.isFinite(parentHeight) && parentHeight > 0) {
+            height = parentHeight;
+          }
+        } catch (error) {
+          // 不能读取父窗口时，退回使用 iframe 自己的视口高度。
+        }
+        streamlit.setFrameHeight(Math.max(0, Math.round(height)));
+      }
+
+      function scheduleStreamlitFrameHeight() {
+        if (!streamlit || streamlitFrameFrame !== null) {
+          return;
+        }
+        streamlitFrameFrame = window.requestAnimationFrame(() => {
+          streamlitFrameFrame = null;
+          syncStreamlitFrameHeight();
+        });
+      }
+
+      function enableEmbeddedFrameScrolling() {
+        // Streamlit 默认给组件 iframe 设置 scrolling="no"。窄屏时页面需要
+        // 作为整页滚动，因此在同源 iframe 内把滚动能力还回来。
+        try {
+          const frame = window.frameElement;
+          if (frame && frame.getAttribute("scrolling") !== "auto") {
+            frame.setAttribute("scrolling", "auto");
+          }
+        } catch (error) {
+          // 无法访问 frameElement 时保持 Streamlit 的默认滚动设置。
+        }
+      }
+
+      function applyStreamlitModeCopy() {
+        if (!streamlitHost) {
+          return;
+        }
+        document.title = "代码诊断台 · Streamlit";
+
+        const brandSub = document.querySelector(".brand__sub");
+        if (brandSub) {
+          brandSub.textContent = "Streamlit 后端";
+        }
+        const topbarContext = document.querySelector(".topbar__context");
+        if (topbarContext) {
+          topbarContext.textContent = "Streamlit · 后端诊断";
+        }
+        const modeBadge = document.querySelector(".mode-badge");
+        if (modeBadge) {
+          const dot = modeBadge.querySelector(".mode-badge__dot");
+          modeBadge.replaceChildren();
+          if (dot) {
+            modeBadge.append(dot);
+          }
+          modeBadge.append(document.createTextNode("后端诊断"));
+        }
+        const panelDesc = document.querySelector(".panel--input .panel-desc");
+        if (panelDesc) {
+          panelDesc.textContent = "填写代码和预期输出，由后端诊断流程生成结果。";
+        }
+        const formNote = document.querySelector(".form-note > span:first-child");
+        if (formNote) {
+          formNote.textContent = "代码会提交给 Streamlit 后端进行诊断";
+        }
+        const demoNote = document.querySelector(".demo-note > span:last-child");
+        if (demoNote) {
+          demoNote.textContent = "后端模式：诊断结果与测试用例由本地 Streamlit 流程回传。";
+        }
+      }
+
+      function startDiagnosis() {
+        if (isLoading) {
+          return;
+        }
+
+        if (!codeInput.value.trim()) {
+          showCodeError();
+          codeInput.focus();
+          return;
+        }
+
+        if (streamlitHost && !streamlitHasRendered) {
+          resetDiagnosisView();
+          showDiagnosisError("诊断组件尚未就绪，请稍后重试。");
+          return;
+        }
+
+        const keepDockedMarker =
+          hasRenderedResult && aiMarkerState === "docked";
+        clearCodeError();
+        resetDiagnosisView({ keepMarkerDocked: keepDockedMarker });
+        setLoading(true);
+        if (keepDockedMarker) {
+          setAiMarkerDockedRunning(true);
+        } else {
+          setAiMarkerState("running");
+        }
+        startThinkingProgress();
+
+        if (streamlitHost) {
+          const requestId = Date.now();
+          const useRag = ragToggle.checked;
+          const configuredTimeout = Number(
+            window.__CODE_DIAGNOSIS_TIMEOUT_MS__
+          );
+          const timeoutMs =
+            Number.isFinite(configuredTimeout) && configuredTimeout > 0
+              ? configuredTimeout
+              : BACKEND_DIAGNOSIS_TIMEOUT_MS;
+
+          pendingDiagnosis = {
+            requestId,
+            useRag,
+            timeoutId: null
+          };
+          pendingDiagnosis.timeoutId = window.setTimeout(
+            handleStreamlitDiagnosisTimeout,
+            timeoutMs
+          );
+
+          try {
+            streamlit.setComponentValue({
+              action: "diagnose",
+              code: codeInput.value,
+              expected_output: expectedOutput.value,
+              use_rag: useRag,
+              requestId
+            });
+          } catch (error) {
+            takePendingDiagnosis(requestId);
+            showDiagnosisError("无法连接 Streamlit 后端，请刷新页面后重试。");
+          }
+          return;
+        }
+
+        if (diagnosisTimer !== null) {
+          window.clearTimeout(diagnosisTimer);
+        }
+        diagnosisTimer = window.setTimeout(() => {
+          diagnosisTimer = null;
+          queueDiagnosisResult(FAKE_RESULT, ragToggle.checked);
+        }, DIAGNOSIS_DELAY);
+      }
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        startDiagnosis();
+      });
+
+      form.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          if (!isLoading) {
+            form.requestSubmit();
+          }
+        }
+      });
+
+      codeInput.addEventListener("input", () => {
+        syncMirrorCodeValueFromPrimary();
+        handleCodeEditedByUser();
+        if (!codeInput.value.trim()) {
+          return;
+        }
+        if (!codeError.hidden) {
+          clearCodeError();
+        }
+      });
+
+      codeInput.addEventListener("scroll", syncCodeEditorView);
+
+      editorExpandBtn.addEventListener("click", () => {
+        setEditorExpanded(!editorFrame.classList.contains("is-expanded"));
+      });
+
+      editorFilename.addEventListener("click", () => {
+        void openCodeFile();
+      });
+
+      saveFileBtn.addEventListener("click", () => {
+        void saveCurrentCode();
+      });
+
+      resultCloseBtn.addEventListener("click", closeDiagnosisResult);
+
+      fileInput.addEventListener("change", () => {
+        const file = fileInput.files && fileInput.files[0];
+        fileInput.value = "";
+        if (file) {
+          currentFileHandle = null;
+          void applyLoadedCodeFile(file, null);
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (
+          (event.ctrlKey || event.metaKey) &&
+          !event.altKey &&
+          event.key.toLowerCase() === "s"
+        ) {
+          event.preventDefault();
+          if (!event.repeat) {
+            void saveCurrentCode({ forceSaveAs: event.shiftKey });
+          }
+          return;
+        }
+        if (
+          event.key === "Escape" &&
+          !event.isComposing &&
+          editorFrame.classList.contains("is-expanded")
+        ) {
+          event.preventDefault();
+          setEditorExpanded(false);
+        }
+      });
+
+      editorBar.addEventListener("pointerdown", handleEditorBarPointerDown);
+      editorResizeHandle.addEventListener("pointerdown", handleEditorResizePointerDown);
+      window.addEventListener("pointermove", handleEditorModalPointerMove);
+      window.addEventListener("pointerup", finishEditorModalPointer);
+      window.addEventListener("pointercancel", finishEditorModalPointer);
+      editorBar.addEventListener("lostpointercapture", finishEditorModalPointer);
+      editorResizeHandle.addEventListener("lostpointercapture", finishEditorModalPointer);
+      window.addEventListener("resize", scheduleEditorModalClamp);
+
+      // 浮窗根元素接收并截住内部指针/点击事件，避免向主界面继续冒泡。
+      editorFrame.addEventListener("pointerdown", (event) => {
+        if (editorFrame.classList.contains("is-expanded")) {
+          event.stopPropagation();
+        }
+      });
+      editorFrame.addEventListener("click", (event) => {
+        if (editorFrame.classList.contains("is-expanded")) {
+          event.stopPropagation();
+        }
+      });
+      // 浮窗打开时，滚轮只作用于浮窗代码框；到边界也不把滚动链传给左栏。
+      editorFrame.addEventListener(
+        "wheel",
+        (event) => {
+          if (!editorFrame.classList.contains("is-expanded")) {
+            return;
+          }
+          if (event.target === codeInput) {
+            const atTop = codeInput.scrollTop <= 0;
+            const atBottom =
+              codeInput.scrollTop >=
+              codeInput.scrollHeight - codeInput.clientHeight - 1;
+            if (
+              (event.deltaY < 0 && atTop) ||
+              (event.deltaY > 0 && atBottom)
+            ) {
+              event.preventDefault();
+            }
+            return;
+          }
+          event.preventDefault();
+        },
+        { passive: false }
+      );
+
+      codeInput.addEventListener("keydown", (event) => {
+        if (
+          event.key === "Tab" &&
+          !event.shiftKey &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          codeInput.setRangeText("    ", codeInput.selectionStart, codeInput.selectionEnd, "end");
+          syncMirrorCodeValueFromPrimary();
+          handleCodeEditedByUser();
+        }
+      });
+
+      ragToggle.addEventListener("change", () => {
+        if (hasRenderedResult && !isLoading) {
+          renderRetrieval(ragToggle.checked);
+          liveStatus.textContent = ragToggle.checked
+            ? "已启用检索增强，检索命中已更新。"
+            : "已关闭检索增强，检索命中已清空。";
+        }
+      });
+
+      themeSwitch.addEventListener("change", () => {
+        const isDark = themeSwitch.checked;
+        // 切换主题时暂停过渡，让整页配色在同一帧内一致更新。
+        root.classList.add("is-theme-switching");
+        root.dataset.theme = isDark ? "dark" : "light";
+        themeSwitch.setAttribute(
+          "aria-label",
+          isDark ? "切换为浅色主题" : "切换为深色主题"
+        );
+        liveStatus.textContent = isDark ? "已切换到深色主题。" : "已切换到浅色主题。";
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            root.classList.remove("is-theme-switching");
+          });
+        });
+      });
+
+      inputPanel.addEventListener("scroll", scheduleScrollFadeUpdate);
+      resultPanel.addEventListener("scroll", scheduleScrollFadeUpdate);
+      window.addEventListener("resize", scheduleScrollFadeUpdate);
+      window.addEventListener("resize", scheduleAiMarkerLayout);
+
+      if (typeof MutationObserver === "function") {
+        const scrollFadeObserver = new MutationObserver(scheduleScrollFadeUpdate);
+        [inputPanel, resultPanel].forEach((panel) => {
+          scrollFadeObserver.observe(panel, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+            attributeFilter: ["hidden"]
+          });
+        });
+      }
+
+      columnResizer.addEventListener("pointerdown", handleResizerPointerDown);
+      window.addEventListener("pointermove", handleResizerPointerMove);
+      window.addEventListener("pointerup", finishResize);
+      window.addEventListener("pointercancel", finishResize);
+      columnResizer.addEventListener("lostpointercapture", finishResize);
+      columnResizer.addEventListener("keydown", handleResizerKeydown);
+      window.addEventListener("resize", scheduleWidthSync);
+      if ("ResizeObserver" in window) {
+        new ResizeObserver(scheduleWidthSync).observe(workspace);
+        new ResizeObserver(scheduleScrollFadeUpdate).observe(inputPanel);
+        new ResizeObserver(scheduleScrollFadeUpdate).observe(resultPanel);
+        new ResizeObserver(scheduleAiMarkerLayout).observe(resultPanel);
+        new ResizeObserver(scheduleAiMarkerLayout).observe(resultHead);
+        new ResizeObserver(() => {
+          const nextHeight = codeInput.offsetHeight + "px";
+          if (lineNumbers.style.height !== nextHeight) {
+            lineNumbers.style.height = nextHeight;
+          }
+          scheduleScrollFadeUpdate();
+        }).observe(codeInput);
+        new ResizeObserver(() => {
+          if (editorFrame.classList.contains("is-expanded")) {
+            syncEditorModalLayout();
+          }
+        }).observe(editorBody);
+      }
+      if (typeof compactLayout.addEventListener === "function") {
+        compactLayout.addEventListener("change", scheduleWidthSync);
+        compactLayout.addEventListener("change", scheduleScrollFadeUpdate);
+      }
+
+      // 预期输出由表单保留；直接打开 index.html 时仍用内置假结果做静态演示。
+      void expectedOutput;
+
+      applyFileCapabilityUi();
+      syncWidthToContainer();
+      updateLineCount();
+      updateCodeDirtyState();
+      updateScrollFade();
+      setAiMarkerState("idle");
+      applyStreamlitModeCopy();
+
+      if (streamlitHost) {
+        streamlit.events.addEventListener(
+          streamlit.RENDER_EVENT,
+          handleStreamlitRender
+        );
+        window.addEventListener("resize", scheduleStreamlitFrameHeight);
+        try {
+          window.parent.addEventListener("resize", scheduleStreamlitFrameHeight);
+        } catch (error) {
+          // 跨域 iframe 无法监听父窗口 resize，退化为 iframe 自身 resize。
+        }
+        streamlit.setComponentReady();
+        enableEmbeddedFrameScrolling();
+        try {
+          if (window.frameElement) {
+            streamlitFrameObserver = new MutationObserver(
+              enableEmbeddedFrameScrolling
+            );
+            streamlitFrameObserver.observe(window.frameElement, {
+              attributes: true,
+              attributeFilter: ["scrolling"]
+            });
+          }
+        } catch (error) {
+          // 无法观察 frameElement 时，render 回调里仍会再次尝试开启滚动。
+        }
+      }
+    })();
+  </script>
+</body>
+</html>
